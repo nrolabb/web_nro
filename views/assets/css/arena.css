@@ -30,6 +30,12 @@ body {
     margin: 0;
 }
 
+body.arena-login-page {
+    --page-background:
+        linear-gradient(135deg, rgba(0, 0, 0, 0.4) 0%, rgba(15, 10, 5, 0.5) 100%),
+        url('../images/arena/bg_login.jpg');
+}
+
 a {
     text-decoration: none;
     color: inherit;
