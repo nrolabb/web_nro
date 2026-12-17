@@ -11,7 +11,7 @@ body {
     background-color: #0b0c10;
     --page-background: 
         linear-gradient(135deg, rgba(0, 0, 0, 0.4) 0%, rgba(15, 10, 5, 0.5) 100%),
-        url('/assets/arena-dashboard/sunset_bg_vibrant_1787250118396.jpg');
+        url('../images/arena/bg.jpg');
     background-size: cover;
     background-position: center;
     background-attachment: fixed;
