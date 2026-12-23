@@ -2,7 +2,9 @@
 <header class="main-header">
   <a href="/" class="header-left" aria-label="Arena Thần Rồng - Trang chủ"><span class="header-logo-circle"><img src="/assets/images/arena/logo.jpg" alt="Arena Thần Rồng" class="header-logo-img"></span><span class="header-brand"><strong>Arena Thần Rồng</strong><small>DRAGON SUPER</small></span></a>
   <nav class="header-nav" aria-label="Điều hướng chính"><div class="nav-pill-bar">
-    <% [['/', 'Trang chủ'], ['/jackpot', 'Mở rương Jackpot'], ['/bxh', 'Bảng XH'], ['/naptien', 'Donate']].forEach(([path, label]) => { %>
+    <% const navItems = [['/', 'Trang chủ'], ['/jackpot', 'Mở rương Jackpot'], ['/bxh', 'Bảng XH'], ['/naptien', 'Donate']];
+       if (Number(user?.[0]?.is_admin) === 1) navItems.push(['/panel/admin', 'Admin']);
+       navItems.forEach(([path, label]) => { %>
       <a href="<%= path %>" class="nav-item <%= currentPath === path ? 'active' : '' %>" <% if (currentPath === path) { %>aria-current="page"<% } %>><%= label %></a>
     <% }) %>
   </div></nav>
