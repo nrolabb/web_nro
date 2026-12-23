@@ -526,6 +526,39 @@ module.exports = {
         break;
       }
 
+      case "jackpot_items": {
+        try {
+          var jackpotData = await Promise.all([
+            queryDatabase(
+              "SELECT j.*, t.name as template_name, t.icon_id FROM jackpot_item j LEFT JOIN item_template t ON j.item_id = t.id ORDER BY j.chest_id ASC, j.id DESC"
+            ),
+            queryDatabase(
+              "SELECT id, NAME AS name, description, icon_id FROM item_template ORDER BY id ASC"
+            ),
+            queryDatabase(
+              "SELECT id, NAME AS name FROM item_option_template ORDER BY id ASC"
+            )
+          ]);
+          renderPanel("jackpot.ejs", {
+            pageTitle: "Quản lý Quà Rương Jackpot",
+            jackpotItems: jackpotData[0],
+            itemTemplates: jackpotData[1],
+            optionTemplates: jackpotData[2],
+            ranks: config.accountRanks
+          });
+        } catch (err) {
+          console.error("Jackpot items error:", err);
+          renderPanel("jackpot.ejs", {
+            pageTitle: "Quản lý Quà Rương Jackpot",
+            jackpotItems: [],
+            itemTemplates: [],
+            optionTemplates: [],
+            ranks: config.accountRanks
+          });
+        }
+        break;
+      }
+
       case "deposits": {
         try {
           var page = parseInt(req.query.page) || 1;

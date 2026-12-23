@@ -553,6 +553,82 @@ module.exports = {
           return res.json({ success: true, message: "Đã xóa vật phẩm khỏi vòng quay!" });
         }
 
+        case "add_jackpot_item":
+        case "edit_jackpot_item": {
+          var isEditingJackpot = action === "edit_jackpot_item";
+          var jackpotId = Number(req.body.id);
+          var chestId = Number(req.body.chest_id);
+          var jackpotItemId = Number(req.body.item_id);
+          var jackpotQuantity = Number(req.body.quantity);
+          var rawOptions = req.body.item_options;
+
+          if (isEditingJackpot && (!Number.isInteger(jackpotId) || jackpotId <= 0)) {
+            return res.status(400).json({ success: false, message: "ID phần quà không hợp lệ" });
+          }
+          if (!Number.isInteger(chestId) || chestId < 0 || chestId > 3) {
+            return res.status(400).json({ success: false, message: "Cấp rương không hợp lệ (chỉ từ 0 đến 3)" });
+          }
+          if (!Number.isInteger(jackpotItemId) || jackpotItemId < 0 || jackpotItemId > 32767) {
+            return res.status(400).json({ success: false, message: "Item Template ID không hợp lệ (0 - 32767)" });
+          }
+          if (!Number.isInteger(jackpotQuantity) || jackpotQuantity <= 0 || jackpotQuantity > 2147483647) {
+            return res.status(400).json({ success: false, message: "Số lượng phải là số nguyên dương" });
+          }
+
+          var { normalizeOptions } = require("../../helper/jackpot");
+          var normalizedOpts;
+          try {
+            normalizedOpts = normalizeOptions(rawOptions === undefined || rawOptions === null || rawOptions === "" ? "[]" : rawOptions);
+          } catch (optErr) {
+            return res.status(400).json({ success: false, message: optErr.message });
+          }
+
+          var itemRows = await queryDatabase("SELECT id FROM item_template WHERE id = ? LIMIT 1", [jackpotItemId]);
+          if (!itemRows.length) {
+            return res.status(400).json({ success: false, message: "Item Template ID #" + jackpotItemId + " không tồn tại" });
+          }
+
+          if (normalizedOpts.length > 0) {
+            var optTemplateRows = await queryDatabase("SELECT id FROM item_option_template");
+            var validOptionIds = new Set(optTemplateRows.map(function(row) { return Number(row.id); }));
+            var invalidOption = normalizedOpts.find(function(opt) { return !validOptionIds.has(opt.id); });
+            if (invalidOption) {
+              return res.status(400).json({ success: false, message: "Option ID #" + invalidOption.id + " không tồn tại trong item_option_template" });
+            }
+          }
+
+          var serializedPairs = JSON.stringify(normalizedOpts.map(function(opt) { return [opt.id, opt.param]; }));
+
+          if (isEditingJackpot) {
+            var updateJackpotRes = await queryDatabase(
+              "UPDATE jackpot_item SET chest_id = ?, item_id = ?, quantity = ?, item_options = ? WHERE id = ?",
+              [chestId, jackpotItemId, jackpotQuantity, serializedPairs, jackpotId]
+            );
+            if (!updateJackpotRes.affectedRows) {
+              return res.status(404).json({ success: false, message: "Không tìm thấy phần quà Jackpot cần sửa" });
+            }
+            return res.json({ success: true, message: "Đã cập nhật phần quà Jackpot thành công!" });
+          } else {
+            await queryDatabase(
+              "INSERT INTO jackpot_item (chest_id, item_id, quantity, item_options) VALUES (?, ?, ?, ?)",
+              [chestId, jackpotItemId, jackpotQuantity, serializedPairs]
+            );
+            return res.json({ success: true, message: "Đã thêm phần quà Jackpot thành công!" });
+          }
+        }
+
+        case "delete_jackpot_item": {
+          var delJackpotId = Number(req.body.id);
+          if (!Number.isInteger(delJackpotId) || delJackpotId <= 0) {
+            return res.status(400).json({ success: false, message: "ID phần quà không hợp lệ" });
+          }
+          var delJackpotRes = await queryDatabase("DELETE FROM jackpot_item WHERE id = ?", [delJackpotId]);
+          if (!delJackpotRes.affectedRows) {
+            return res.status(404).json({ success: false, message: "Không tìm thấy phần quà Jackpot" });
+          }
+          return res.json({ success: true, message: "Đã xóa phần quà khỏi Rương Jackpot!" });
+        }
+
         case "add_giftcode":
         case "edit_giftcode": {
           var isEditingGiftcode = action === "edit_giftcode";

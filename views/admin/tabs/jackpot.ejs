@@ -1,0 +1,507 @@
+<!-- Jackpot Items Management Tab -->
+<style>
+  .jp-chest-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+  .jp-chest-tab { display: inline-flex; align-items: center; gap: 8px; padding: 9px 14px; border-radius: 10px; border: 1px solid var(--glass-border); background: var(--bg-secondary); color: var(--text-secondary); cursor: pointer; font-size: 13px; font-weight: 600; transition: all .15s ease; }
+  .jp-chest-tab:hover { border-color: var(--border-hover); color: var(--text-primary); }
+  .jp-chest-tab.active { background: rgba(99,102,241,.16); border-color: var(--accent-primary); color: var(--text-primary); }
+  .jp-chest-count { padding: 2px 7px; border-radius: 999px; font-size: 11px; background: rgba(255,255,255,.08); color: var(--text-muted); }
+  .jp-chest-tab.active .jp-chest-count { background: var(--accent-primary); color: #fff; }
+  .jp-info-banner { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; padding: 12px 16px; margin-bottom: 16px; border-radius: 10px; background: rgba(99,102,241,.08); border: 1px solid rgba(99,102,241,.22); font-size: 13px; color: var(--text-secondary); }
+  .jp-warn-banner { padding: 12px 16px; margin-bottom: 16px; border-radius: 10px; background: rgba(239,68,68,.12); border: 1px solid rgba(239,68,68,.35); color: #fca5a5; font-size: 13px; }
+  .jp-opt-tags { display: flex; flex-wrap: wrap; gap: 5px; }
+  .jp-opt-tag { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 6px; font-size: 11px; background: rgba(255,255,255,.06); border: 1px solid var(--glass-border); color: var(--text-primary); }
+  .jp-opt-tag b { color: var(--accent-primary); }
+  .jp-rate-sub { display: block; font-size: 11px; color: var(--text-muted); }
+  .jp-search-input { min-width: 240px; }
+  .jp-char-counter { font-size: 11px; color: var(--text-muted); margin-top: 4px; text-align: right; }
+  .jp-char-counter.over { color: var(--danger); font-weight: 600; }
+  .jp-row-invalid { background: rgba(239,68,68,.07); }
+</style>
+
+<%
+  var chestRanks = Array.isArray(ranks) && ranks.length === 4 ? ranks : [
+    { name: 'Đồng', key: 'bronze' },
+    { name: 'Bạc', key: 'silver' },
+    { name: 'Vàng', key: 'gold' },
+    { name: 'Kim cương', key: 'diamond' }
+  ];
+  var chestBadgeClass = ['badge-warning', 'badge-info', 'badge-purple', 'badge-success'];
+  var itemsList = jackpotItems || [];
+  var directCounts = [0, 0, 0, 0];
+  itemsList.forEach(function(it) {
+    var cid = Number(it.chest_id);
+    if (cid >= 0 && cid <= 3) directCounts[cid]++;
+  });
+  var cumulativeCounts = [
+    directCounts[0],
+    directCounts[0] + directCounts[1],
+    directCounts[0] + directCounts[1] + directCounts[2],
+    directCounts[0] + directCounts[1] + directCounts[2] + directCounts[3]
+  ];
+  var optMap = {};
+  (optionTemplates || []).forEach(function(o) { optMap[o.id] = o.name; });
+
+  var invalidRows = [];
+  itemsList.forEach(function(it) {
+    var errs = [];
+    if (!it.template_name) errs.push('Item ID #' + it.item_id + ' không tồn tại');
+    if (!Number.isInteger(Number(it.quantity)) || Number(it.quantity) <= 0) errs.push('Số lượng <= 0');
+    if (Number(it.chest_id) < 0 || Number(it.chest_id) > 3) errs.push('Cấp rương không hợp lệ');
+    try {
+      var parsed = typeof it.item_options === 'string' ? JSON.parse(it.item_options) : it.item_options;
+      if (!Array.isArray(parsed) || parsed.some(function(p) { return !Array.isArray(p) || p.length !== 2 || !Number.isInteger(p[0]) || p[0] < 0 || !Number.isInteger(p[1]) || p[1] < 0; })) {
+        errs.push('Option sai định dạng [[id,val]]');
+      } else {
+        var rewardJson = JSON.stringify(parsed.map(function(p) { return { id: p[0], param: p[1] }; }));
+        if (rewardJson.length > 255) errs.push('Option vượt quá 255 ký tự');
+        if (parsed.some(function(p) { return !optMap[p[0]]; })) errs.push('Chứa Option ID không tồn tại');
+      }
+    } catch (e) {
+      errs.push('JSON option lỗi');
+    }
+    it._validationErrors = errs;
+    if (errs.length) invalidRows.push({ id: it.id, errs: errs });
+  });
+%>
+
+<div class="jp-info-banner">
+  <div>
+    <strong>Cơ chế Rương Jackpot:</strong> Rương cấp cao kế thừa toàn bộ quà của rương cấp thấp hơn (VD: mở <b>Kim cương</b> có thể ra quà của cả 4 cấp). Các món trong cùng pool có <b>tỉ lệ ngang nhau</b> (1 / tổng số món).
+  </div>
+  <div>
+    Tổng quà hiện tại: <strong><%= itemsList.length %></strong> món
+  </div>
+</div>
+
+<% if (invalidRows.length > 0) { %>
+  <div class="jp-warn-banner">
+    <strong>Cảnh báo dữ liệu lỗi (<%= invalidRows.length %> dòng):</strong>
+    Trang mở rương sẽ báo lỗi nếu có dòng cấu hình sai. Vui lòng sửa hoặc xóa các ID:
+    <b><%= invalidRows.map(function(r) { return '#' + r.id + ' (' + r.errs.join(', ') + ')'; }).join('; ') %></b>
+  </div>
+<% } %>
+
+<div class="jp-chest-tabs" id="jpChestTabs">
+  <button type="button" class="jp-chest-tab active" data-chest="all" onclick="filterJackpotChest('all')">
+    Tất cả <span class="jp-chest-count"><%= itemsList.length %></span>
+  </button>
+  <% chestRanks.forEach(function(rank, idx) { %>
+    <button type="button" class="jp-chest-tab" data-chest="<%= idx %>" onclick="filterJackpotChest('<%= idx %>')">
+      Rương <%= rank.name %>
+      <span class="jp-chest-count" title="Riêng rương này: <%= directCounts[idx] %> | Tổng pool khi mở: <%= cumulativeCounts[idx] %>">
+        <%= directCounts[idx] %> (pool <%= cumulativeCounts[idx] %>)
+      </span>
+    </button>
+  <% }); %>
+</div>
+
+<div class="toolbar">
+  <div class="toolbar-left">
+    <button class="btn btn-primary btn-sm" onclick="openAddJackpotItemModal()">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+      Thêm phần quà mới
+    </button>
+  </div>
+  <div class="toolbar-right">
+    <input type="text" class="form-input jp-search-input" id="jpSearchInput" placeholder="Tìm theo tên vật phẩm hoặc Item ID..." oninput="applyJackpotFilters()">
+  </div>
+</div>
+
+<div class="panel-card"><div class="panel-card-body" style="padding:0"><div class="admin-table-wrapper">
+  <table class="admin-table" id="jpItemsTable">
+    <thead>
+      <tr>
+        <th>ID</th>
+        <th>Cấp Rương</th>
+        <th>Vật phẩm</th>
+        <th>Số lượng</th>
+        <th>Tỉ lệ (tại rương này)</th>
+        <th>Options</th>
+        <th>Hành động</th>
+      </tr>
+    </thead>
+    <tbody>
+      <% if (itemsList.length > 0) { %>
+        <% itemsList.forEach(function(item) { %>
+          <%
+            var cid = Number(item.chest_id);
+            var rankName = chestRanks[cid] ? chestRanks[cid].name : ('Cấp ' + cid);
+            var badgeCls = chestBadgeClass[cid] || 'badge-info';
+            var itemName = item.template_name || ('Vật phẩm #' + item.item_id);
+            var itemImg = item.icon_id != null ? '/api/icon/' + item.icon_id + '.png' : '';
+            var poolSize = cumulativeCounts[cid] || 0;
+            var ratePercent = poolSize > 0 ? (100 / poolSize).toFixed(2) : '0.00';
+            var parsedOpts = [];
+            try {
+              var rawArr = typeof item.item_options === 'string' ? JSON.parse(item.item_options) : item.item_options;
+              if (Array.isArray(rawArr)) parsedOpts = rawArr;
+            } catch (e) {}
+            var encodedItem = Buffer.from(JSON.stringify({
+              id: item.id,
+              chest_id: item.chest_id,
+              item_id: item.item_id,
+              quantity: item.quantity,
+              item_options: item.item_options,
+              template_name: item.template_name,
+              icon_id: item.icon_id
+            }), 'utf8').toString('hex');
+          %>
+          <tr class="jp-item-row <%= item._validationErrors.length ? 'jp-row-invalid' : '' %>"
+              data-chest="<%= cid %>"
+              data-search="<%= (itemName + ' ' + item.item_id + ' ' + item.id).toLocaleLowerCase('vi') %>">
+            <td class="spin-mono">#<%= item.id %></td>
+            <td><span class="badge <%= badgeCls %>"><%= rankName %></span></td>
+            <td style="font-weight:600;color:var(--primary-color)">
+              <% if (itemImg) { %><img src="<%= itemImg %>" class="spin-table-icon" alt=""><% } %>
+              <span><%= itemName %></span>
+              <span class="jp-rate-sub spin-mono">ID: <%= item.item_id %></span>
+            </td>
+            <td class="spin-mono">× <%= Number(item.quantity).toLocaleString('vi-VN') %></td>
+            <td>
+              <strong><%= ratePercent %>%</strong>
+              <span class="jp-rate-sub">1 / <%= poolSize %> món</span>
+            </td>
+            <td>
+              <% if (item._validationErrors.length) { %>
+                <span class="badge badge-danger" title="<%= item.item_options %>"><%= item._validationErrors.join(', ') %></span>
+              <% } else if (parsedOpts.length > 0) { %>
+                <div class="jp-opt-tags" title="<%= item.item_options %>">
+                  <% parsedOpts.forEach(function(pair) { %>
+                    <span class="jp-opt-tag"><%= optMap[pair[0]] || ('Option #' + pair[0]) %>: <b><%= pair[1] %></b></span>
+                  <% }); %>
+                </div>
+              <% } else { %>
+                <span style="color:var(--text-muted);font-size:12px">Không có option</span>
+              <% } %>
+            </td>
+            <td>
+              <button class="btn btn-ghost btn-sm" onclick="openEditJackpotItemModal(decodeJpHex('<%= encodedItem %>'))">Sửa</button>
+              <button class="btn btn-ghost btn-sm" style="color:var(--danger)" onclick="deleteJackpotItem(<%= item.id %>, '<%= itemName.replace(/'/g, "\\'") %>')">Xóa</button>
+            </td>
+          </tr>
+        <% }); %>
+      <% } else { %>
+        <tr id="jpEmptyRow"><td colspan="7" class="spin-empty-row">Chưa có phần quà nào trong Rương Jackpot</td></tr>
+      <% } %>
+      <tr id="jpNoMatchRow" style="display:none"><td colspan="7" class="spin-empty-row">Không tìm thấy phần quà phù hợp bộ lọc</td></tr>
+    </tbody>
+  </table>
+</div></div></div>
+
+<script>
+  var jpOptionRows = [];
+  var jpCurrentChestFilter = 'all';
+  var jpItemTemplates = decodeJpHex('<%= Buffer.from(JSON.stringify(itemTemplates || []), "utf8").toString("hex") %>');
+  var jpOptionTemplates = decodeJpHex('<%= Buffer.from(JSON.stringify(optionTemplates || []), "utf8").toString("hex") %>');
+  var jpRanks = decodeJpHex('<%= Buffer.from(JSON.stringify(chestRanks), "utf8").toString("hex") %>');
+  var jpOptionCatalog = {};
+  var jpComboHtmlCache = { item: Object.create(null), option: Object.create(null) };
+  var JP_COMBO_LIMIT = 200;
+
+  jpOptionTemplates.forEach(function(opt) { jpOptionCatalog[opt.id] = opt.name; });
+
+  function decodeJpHex(hex) {
+    var encoded = '';
+    for (var i = 0; i < hex.length; i += 2) encoded += '%' + hex.slice(i, i + 2);
+    return JSON.parse(decodeURIComponent(encoded));
+  }
+
+  function escapeJpHtml(value) {
+    return String(value == null ? '' : value)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#039;');
+  }
+
+  function filterJackpotChest(chest) {
+    jpCurrentChestFilter = String(chest);
+    document.querySelectorAll('#jpChestTabs .jp-chest-tab').forEach(function(btn) {
+      btn.classList.toggle('active', btn.dataset.chest === jpCurrentChestFilter);
+    });
+    applyJackpotFilters();
+  }
+
+  function applyJackpotFilters() {
+    var keyword = (document.getElementById('jpSearchInput')?.value || '').trim().toLocaleLowerCase('vi');
+    var rows = document.querySelectorAll('#jpItemsTable tbody tr.jp-item-row');
+    var visibleCount = 0;
+    rows.forEach(function(row) {
+      var matchChest = jpCurrentChestFilter === 'all' || row.dataset.chest === jpCurrentChestFilter;
+      var matchSearch = !keyword || (row.dataset.search || '').includes(keyword);
+      var show = matchChest && matchSearch;
+      row.style.display = show ? '' : 'none';
+      if (show) visibleCount++;
+    });
+    var noMatch = document.getElementById('jpNoMatchRow');
+    if (noMatch && rows.length > 0) {
+      noMatch.style.display = visibleCount === 0 ? '' : 'none';
+    }
+  }
+
+  function filterJpCollection(collection, keyword) {
+    var key = String(keyword || '').trim().toLocaleLowerCase('vi');
+    if (!key) return collection;
+    return collection.filter(function(entry) {
+      return String(entry.id).includes(key) || String(entry.name || '').toLocaleLowerCase('vi').includes(key);
+    });
+  }
+
+  function buildJpComboOptions(collection, placeholder, keyword, selectedId, cacheType) {
+    var normalizedKeyword = String(keyword || '').trim().toLocaleLowerCase('vi');
+    var cacheKey = normalizedKeyword + '|' + String(selectedId == null ? '' : selectedId);
+    var cache = jpComboHtmlCache[cacheType];
+    if (cache && cache[cacheKey]) return cache[cacheKey];
+
+    var filtered = filterJpCollection(collection, keyword);
+    var visible = filtered.slice(0, JP_COMBO_LIMIT);
+    if (selectedId !== '' && selectedId != null && !visible.some(function(entry) { return String(entry.id) === String(selectedId); })) {
+      var selectedEntry = collection.find(function(entry) { return String(entry.id) === String(selectedId); });
+      if (selectedEntry) {
+        if (visible.length === JP_COMBO_LIMIT) visible.pop();
+        visible.unshift(selectedEntry);
+      }
+    }
+
+    var html = '<option value="">' + placeholder + '</option>' + visible.map(function(entry) {
+      var selected = String(entry.id) === String(selectedId) ? ' selected' : '';
+      return '<option value="' + entry.id + '"' + selected + '>#' + entry.id + ' - ' + escapeJpHtml(entry.name) + '</option>';
+    }).join('');
+    if (filtered.length > JP_COMBO_LIMIT) {
+      html += '<option value="" disabled>— Đang hiển thị ' + JP_COMBO_LIMIT + '/' + filtered.length + ', nhập từ khóa để lọc thêm —</option>';
+    }
+    if (cache) cache[cacheKey] = html;
+    return html;
+  }
+
+  function normalizeJpOptionsToPairs(raw) {
+    if (!raw) return [];
+    try {
+      var parsed = typeof raw === 'string' ? JSON.parse(raw) : raw;
+      if (!Array.isArray(parsed)) return [];
+      return parsed.map(function(entry) {
+        if (Array.isArray(entry) && entry.length >= 2) return [Number(entry[0]) || 0, Number(entry[1]) || 0];
+        if (entry && typeof entry === 'object' && entry.id != null) return [Number(entry.id) || 0, Number(entry.param) || 0];
+        return null;
+      }).filter(Boolean);
+    } catch (e) {
+      return [];
+    }
+  }
+
+  function computeSpinRewardLength(pairs) {
+    return JSON.stringify(pairs.map(function(p) { return { id: p[0], param: p[1] }; })).length;
+  }
+
+  function updateJpOptionCounter(prefix) {
+    var counter = document.getElementById(prefix + 'JpOptCounter');
+    var input = document.getElementById(prefix + 'JpOptions');
+    if (!counter || !input) return;
+    var pairs = normalizeJpOptionsToPairs(input.value);
+    var len = computeSpinRewardLength(pairs);
+    counter.textContent = 'Độ dài dữ liệu nhận thưởng: ' + len + '/255 ký tự';
+    counter.classList.toggle('over', len > 255);
+  }
+
+  function jpItemFormHtml(prefix, item) {
+    item = item || {};
+    var defaultChest = jpCurrentChestFilter !== 'all' ? Number(jpCurrentChestFilter) : 0;
+    var chestId = item.chest_id != null ? Number(item.chest_id) : defaultChest;
+    var itemId = item.item_id == null ? '' : item.item_id;
+    var quantity = item.quantity == null ? 1 : item.quantity;
+    var pairs = normalizeJpOptionsToPairs(item.item_options || '[]');
+    var optionsStr = escapeJpHtml(JSON.stringify(pairs));
+    var itemName = escapeJpHtml(item.template_name || '');
+    var icon = item.icon_id != null ? '/api/icon/' + item.icon_id + '.png' : '';
+    var templateOptions = buildJpComboOptions(jpItemTemplates, '-- Chọn vật phẩm --', '', itemId, 'item');
+    var chestOptions = jpRanks.map(function(rank, idx) {
+      return '<option value="' + idx + '"' + (idx === chestId ? ' selected' : '') + '>Cấp ' + idx + ' - Rương ' + escapeJpHtml(rank.name) + '</option>';
+    }).join('');
+
+    return ''
+      + (item.id ? '<input type="hidden" id="' + prefix + 'JpId" value="' + item.id + '">' : '')
+      + '<div class="form-group">'
+      +   '<label class="form-label">Cấp Rương</label>'
+      +   '<select class="form-input" id="' + prefix + 'JpChestId">' + chestOptions + '</select>'
+      + '</div>'
+      + '<div class="form-group">'
+      +   '<label class="form-label">Chọn vật phẩm</label>'
+      +   '<input type="text" class="form-input spin-combobox-filter" id="' + prefix + 'JpTemplateFilter" placeholder="Nhập tên hoặc ID vật phẩm để lọc..." autocomplete="off" oninput="filterJpTemplateCombo(\'' + prefix + '\', this.value)">'
+      +   '<select class="form-input spin-template-combobox" id="' + prefix + 'JpTemplateSelect" onchange="selectJpTemplate(\'' + prefix + '\', this.value)">' + templateOptions + '</select>'
+      +   '<div class="spin-selected-template" id="' + prefix + 'JpSelectedTemplate" ' + (itemId === '' ? 'style="display:none"' : '') + '>'
+      +     (icon ? '<img src="' + escapeJpHtml(icon) + '" alt="">' : '')
+      +     '<span>' + (itemName || ('Item #' + itemId)) + ' <small>#' + itemId + '</small></span>'
+      +   '</div>'
+      + '</div>'
+      + '<div class="spin-form-grid">'
+      +   '<div class="form-group"><label class="form-label">Item Template ID</label><input type="number" class="form-input" id="' + prefix + 'JpItemId" value="' + itemId + '" readonly></div>'
+      +   '<div class="form-group"><label class="form-label">Số lượng</label><input type="number" min="1" class="form-input" id="' + prefix + 'JpQuantity" value="' + quantity + '"></div>'
+      + '</div>'
+      + '<div class="form-group">'
+      +   '<label class="form-label">Item Options (dạng [[id, chỉ số]])</label>'
+      +   '<div class="spin-option-field">'
+      +     '<textarea class="form-input" id="' + prefix + 'JpOptions" rows="2" oninput="updateJpOptionCounter(\'' + prefix + '\')">' + optionsStr + '</textarea>'
+      +     '<button type="button" class="btn btn-ghost" onclick="openJpOptionPanel(\'' + prefix + '\')">Chọn options</button>'
+      +   '</div>'
+      +   '<div class="jp-char-counter" id="' + prefix + 'JpOptCounter"></div>'
+      + '</div>';
+  }
+
+  function openAddJackpotItemModal() {
+    openModal('Thêm Phần Quà Rương Jackpot', jpItemFormHtml('add', {}), '<button class="btn btn-primary" onclick="submitJackpotItem(\'add\')">Thêm phần quà</button>');
+    prepareJpModal('add');
+  }
+
+  function openEditJackpotItemModal(item) {
+    openModal('Sửa Phần Quà #' + item.id, jpItemFormHtml('edit', item), '<button class="btn btn-primary" onclick="submitJackpotItem(\'edit\')">Lưu thay đổi</button>');
+    prepareJpModal('edit');
+  }
+
+  function prepareJpModal(prefix) {
+    document.getElementById('modalContent').classList.add('spin-main-modal');
+    closeJpOptionPanel();
+    updateJpOptionCounter(prefix);
+  }
+
+  function filterJpTemplateCombo(prefix, keyword) {
+    var select = document.getElementById(prefix + 'JpTemplateSelect');
+    var selectedId = select.value || document.getElementById(prefix + 'JpItemId').value;
+    select.innerHTML = buildJpComboOptions(jpItemTemplates, '-- Chọn vật phẩm --', keyword, selectedId, 'item');
+  }
+
+  function selectJpTemplate(prefix, itemId) {
+    if (itemId === '') {
+      document.getElementById(prefix + 'JpItemId').value = '';
+      document.getElementById(prefix + 'JpSelectedTemplate').style.display = 'none';
+      return;
+    }
+    var item = jpItemTemplates.find(function(t) { return String(t.id) === String(itemId); });
+    if (!item) return showToast('Không tìm thấy vật phẩm đã chọn', 'error');
+    document.getElementById(prefix + 'JpItemId').value = item.id;
+    var selected = document.getElementById(prefix + 'JpSelectedTemplate');
+    selected.innerHTML = '<img src="/api/icon/' + item.icon_id + '.png" alt=""><span>' + escapeJpHtml(item.name) + ' <small>#' + item.id + '</small></span>';
+    selected.style.display = 'flex';
+  }
+
+  function openJpOptionPanel(prefix) {
+    var textarea = document.getElementById(prefix + 'JpOptions');
+    try {
+      var parsed = JSON.parse(textarea.value || '[]');
+      if (!Array.isArray(parsed)) throw new Error('Invalid');
+      jpOptionRows = normalizeJpOptionsToPairs(parsed).map(function(p) { return { id: p[0], param: p[1] }; });
+    } catch (err) {
+      return showToast('JSON options hiện tại không hợp lệ', 'error');
+    }
+    var overlay = document.getElementById('modalOverlay');
+    var oldPanel = document.getElementById('jpOptionPanel');
+    if (oldPanel) oldPanel.remove();
+    var panel = document.createElement('div');
+    panel.className = 'modal spin-option-modal';
+    panel.id = 'jpOptionPanel';
+    panel.dataset.targetPrefix = prefix;
+    var optionComboOptions = buildJpComboOptions(jpOptionTemplates, '-- Chọn option --', '', '', 'option');
+    panel.innerHTML = '<div class="modal-header"><h3 class="modal-title">Chọn Item Options</h3><button class="modal-close" onclick="closeJpOptionPanel()">×</button></div>'
+      + '<div class="modal-body spin-option-body"><div class="form-group"><label class="form-label">Thêm option</label>'
+      + '<input type="text" class="form-input spin-combobox-filter" id="jpOptionFilter" placeholder="Nhập tên hoặc ID option để lọc..." autocomplete="off" oninput="filterJpOptionCombo(this.value)">'
+      + '<select class="form-input spin-template-combobox" id="jpOptionSelect" onchange="addJpOption(this.value)">' + optionComboOptions + '</select>'
+      + '</div><div class="spin-option-list" id="jpOptionRows"></div></div>'
+      + '<div class="modal-footer"><button class="btn btn-ghost" onclick="closeJpOptionPanel()">Hủy</button><button class="btn btn-primary" onclick="saveJpOptions()">Áp dụng</button></div>';
+    overlay.appendChild(panel);
+    overlay.classList.add('spin-options-open');
+    renderJpOptionRows();
+  }
+
+  function closeJpOptionPanel() {
+    var panel = document.getElementById('jpOptionPanel');
+    if (panel) panel.remove();
+    var overlay = document.getElementById('modalOverlay');
+    if (overlay) overlay.classList.remove('spin-options-open');
+  }
+
+  function filterJpOptionCombo(keyword) {
+    var select = document.getElementById('jpOptionSelect');
+    select.innerHTML = buildJpComboOptions(jpOptionTemplates, '-- Chọn option --', keyword, '', 'option');
+  }
+
+  function addJpOption(id) {
+    if (id === '') return;
+    jpOptionRows.push({ id: Number(id), param: 0 });
+    document.getElementById('jpOptionSelect').value = '';
+    renderJpOptionRows();
+  }
+
+  function removeJpOption(index) {
+    jpOptionRows.splice(index, 1);
+    renderJpOptionRows();
+  }
+
+  function setJpOptionParam(index, value) {
+    var num = Number(value);
+    jpOptionRows[index].param = Number.isInteger(num) && num >= 0 ? num : 0;
+  }
+
+  function renderJpOptionRows() {
+    var container = document.getElementById('jpOptionRows');
+    if (!container) return;
+    container.innerHTML = jpOptionRows.map(function(row, index) {
+      var label = jpOptionCatalog[row.id] || ('Option #' + row.id);
+      return '<div class="spin-option-row"><div><strong>' + escapeJpHtml(label) + '</strong><small>ID: ' + row.id + '</small></div>'
+        + '<label>Chỉ số<input type="number" min="0" class="form-input" value="' + row.param + '" oninput="setJpOptionParam(' + index + ', this.value)"></label>'
+        + '<button type="button" class="spin-option-remove" onclick="removeJpOption(' + index + ')">×</button></div>';
+    }).join('') || '<div class="spin-picker-empty">Chưa chọn option nào</div>';
+  }
+
+  function saveJpOptions() {
+    var panel = document.getElementById('jpOptionPanel');
+    var prefix = panel.dataset.targetPrefix;
+    var pairs = jpOptionRows.map(function(row) {
+      return [Number(row.id), Math.max(0, Math.floor(Number(row.param) || 0))];
+    });
+    document.getElementById(prefix + 'JpOptions').value = JSON.stringify(pairs);
+    updateJpOptionCounter(prefix);
+    closeJpOptionPanel();
+  }
+
+  async function submitJackpotItem(prefix) {
+    var chestId = Number(document.getElementById(prefix + 'JpChestId').value);
+    var itemIdRaw = document.getElementById(prefix + 'JpItemId').value;
+    var itemId = Number(itemIdRaw);
+    var quantity = Number(document.getElementById(prefix + 'JpQuantity').value);
+    var rawOptions = (document.getElementById(prefix + 'JpOptions').value || '[]').trim();
+
+    if (!itemIdRaw) return showToast('Vui lòng chọn vật phẩm từ danh sách!', 'error');
+    if (!Number.isInteger(quantity) || quantity < 1) return showToast('Số lượng phải là số nguyên >= 1!', 'error');
+
+    var parsedOpts;
+    try {
+      parsedOpts = JSON.parse(rawOptions);
+      if (!Array.isArray(parsedOpts) || parsedOpts.some(function(p) {
+        return !Array.isArray(p) || p.length !== 2 || !Number.isInteger(p[0]) || p[0] < 0 || !Number.isInteger(p[1]) || p[1] < 0 || p[1] > 2147483647;
+      })) {
+        throw new Error('Option phải có dạng [[id, chỉ số], ...] với số nguyên >= 0');
+      }
+      if (computeSpinRewardLength(parsedOpts) > 255) {
+        throw new Error('Tổng độ dài option vượt quá giới hạn 255 ký tự khi nhận thưởng!');
+      }
+    } catch (e) {
+      return showToast(e.message || 'JSON options không hợp lệ!', 'error');
+    }
+
+    var data = {
+      chest_id: chestId,
+      item_id: itemId,
+      quantity: quantity,
+      item_options: JSON.stringify(parsedOpts)
+    };
+    if (prefix === 'edit') data.id = Number(document.getElementById('editJpId').value);
+
+    var res = await adminApi(prefix === 'add' ? 'add_jackpot_item' : 'edit_jackpot_item', data);
+    showToast(res.message, res.success ? 'success' : 'error');
+    if (res.success) setTimeout(function() { location.reload(); }, 600);
+  }
+
+  async function deleteJackpotItem(id, name) {
+    if (!confirm('Bạn có chắc chắn muốn xóa phần quà "' + name + '" (#' + id + ') khỏi Rương Jackpot?')) return;
+    var res = await adminApi('delete_jackpot_item', { id: id });
+    showToast(res.message, res.success ? 'success' : 'error');
+    if (res.success) setTimeout(function() { location.reload(); }, 600);
+  }
+</script>
