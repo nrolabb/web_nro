@@ -560,6 +560,8 @@ module.exports = {
           var chestId = Number(req.body.chest_id);
           var jackpotItemId = Number(req.body.item_id);
           var jackpotQuantity = Number(req.body.quantity);
+          var jackpotRatioRaw = req.body.ratio === undefined || req.body.ratio === null || req.body.ratio === "" ? 1 : Number(req.body.ratio);
+          var jackpotRatio = Math.round(jackpotRatioRaw * 10000) / 10000;
           var rawOptions = req.body.item_options;
 
           if (isEditingJackpot && (!Number.isInteger(jackpotId) || jackpotId <= 0)) {
@@ -574,8 +576,12 @@ module.exports = {
           if (!Number.isInteger(jackpotQuantity) || jackpotQuantity <= 0 || jackpotQuantity > 2147483647) {
             return res.status(400).json({ success: false, message: "Số lượng phải là số nguyên dương" });
           }
+          if (!Number.isFinite(jackpotRatioRaw) || jackpotRatio < 0 || jackpotRatio > 1000000) {
+            return res.status(400).json({ success: false, message: "Tỷ lệ phải là số từ 0 đến 1.000.000" });
+          }
 
-          var { normalizeOptions } = require("../../helper/jackpot");
+          var { normalizeOptions, ensureJackpotRatioColumn } = require("../../helper/jackpot");
+          await ensureJackpotRatioColumn(sql.promise());
           var normalizedOpts;
           try {
             normalizedOpts = normalizeOptions(rawOptions === undefined || rawOptions === null || rawOptions === "" ? "[]" : rawOptions);
@@ -601,8 +607,8 @@ module.exports = {
 
           if (isEditingJackpot) {
             var updateJackpotRes = await queryDatabase(
-              "UPDATE jackpot_item SET chest_id = ?, item_id = ?, quantity = ?, item_options = ? WHERE id = ?",
-              [chestId, jackpotItemId, jackpotQuantity, serializedPairs, jackpotId]
+              "UPDATE jackpot_item SET chest_id = ?, item_id = ?, quantity = ?, ratio = ?, item_options = ? WHERE id = ?",
+              [chestId, jackpotItemId, jackpotQuantity, jackpotRatio, serializedPairs, jackpotId]
             );
             if (!updateJackpotRes.affectedRows) {
               return res.status(404).json({ success: false, message: "Không tìm thấy phần quà Jackpot cần sửa" });
@@ -610,8 +616,8 @@ module.exports = {
             return res.json({ success: true, message: "Đã cập nhật phần quà Jackpot thành công!" });
           } else {
             await queryDatabase(
-              "INSERT INTO jackpot_item (chest_id, item_id, quantity, item_options) VALUES (?, ?, ?, ?)",
-              [chestId, jackpotItemId, jackpotQuantity, serializedPairs]
+              "INSERT INTO jackpot_item (chest_id, item_id, quantity, ratio, item_options) VALUES (?, ?, ?, ?, ?)",
+              [chestId, jackpotItemId, jackpotQuantity, jackpotRatio, serializedPairs]
             );
             return res.json({ success: true, message: "Đã thêm phần quà Jackpot thành công!" });
           }

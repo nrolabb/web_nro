@@ -117,12 +117,13 @@ function renderChest() {
  document.getElementById('diamondChestGems').classList.toggle('hidden', chestIndex !== 3);
  document.getElementById('chestContainer').style.filter = ['sepia(.7)', 'grayscale(1)', 'none', 'hue-rotate(130deg)'][chestIndex];
  syncAccountBalance(jackpot.balance);
- const pool = jackpot.rewards.filter(item => item.chest_id <= chestIndex);
+ const pool = jackpot.rewards.filter(item => Number(item.chest_id) === chestIndex);
  const list = document.getElementById('rewards'); list.replaceChildren();
  if (!pool.length) {
   const row = document.createElement('tr'), cell = document.createElement('td');
   cell.colSpan = 4; cell.textContent = 'Rương chưa có phần thưởng.'; row.append(cell); list.append(row);
  }
+ const totalRatio = pool.reduce((sum, item) => sum + Math.max(0, Number(item.ratio ?? 1)), 0);
  for (const item of pool) {
   const row = document.createElement('tr');
   const name = document.createElement('td'), quantity = document.createElement('td'), options = document.createElement('td'), rate = document.createElement('td');
@@ -132,7 +133,8 @@ function renderChest() {
   identity.append(img, label); name.append(identity);
   quantity.textContent = item.quantity;
   options.textContent = item.options.map(o => 'Option ' + o.id + ': ' + o.param).join(' · ') || '—';
-  rate.textContent = (100 / pool.length).toFixed(2) + '%';
+  const itemRatio = Math.max(0, Number(item.ratio ?? 1));
+  rate.textContent = totalRatio > 0 ? ((itemRatio / totalRatio) * 100).toFixed(2) + '%' : '0.00%';
   row.append(name, quantity, options, rate); list.append(row);
  }
 }
@@ -201,7 +203,7 @@ async function animateChestOpen() {
 async function animateReward(winner) {
  const modal = document.getElementById('caseOpeningModal'), rail = document.getElementById('rouletteRail');
  const status = document.getElementById('rouletteStatus');
- const pool = jackpot.rewards.filter(item => item.chest_id <= chestIndex);
+ const pool = jackpot.rewards.filter(item => Number(item.chest_id) === chestIndex);
  if (!pool.length) pool.push(winner);
  const jackpotPreview = {
   type: 'jackpot',

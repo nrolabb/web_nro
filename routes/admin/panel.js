@@ -528,6 +528,8 @@ module.exports = {
 
       case "jackpot_items": {
         try {
+          const { ensureJackpotRatioColumn } = require("../../helper/jackpot");
+          await ensureJackpotRatioColumn(sql.promise());
           var jackpotData = await Promise.all([
             queryDatabase(
               "SELECT j.*, t.name as template_name, t.icon_id FROM jackpot_item j LEFT JOIN item_template t ON j.item_id = t.id ORDER BY j.chest_id ASC, j.id DESC"

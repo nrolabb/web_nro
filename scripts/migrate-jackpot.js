@@ -11,7 +11,11 @@ async function main() {
         for (const pool of require('../config').jackpotPools) {
             await db.query('INSERT INTO jackpot_pool (chest_id, amount) VALUES (?, ?) ON DUPLICATE KEY UPDATE chest_id = VALUES(chest_id)', [pool.chestId, pool.base]);
         }
-        console.log('Created jackpot_pool and initialized missing pools; existing accumulated amounts unchanged.');
+        const [cols] = await db.query("SHOW COLUMNS FROM jackpot_item LIKE 'ratio'");
+        if (!cols.length) {
+            await db.query('ALTER TABLE jackpot_item ADD COLUMN ratio DOUBLE NOT NULL DEFAULT 1 AFTER quantity');
+        }
+        console.log('Created jackpot_pool, ensured jackpot_item.ratio, and initialized missing pools.');
     } finally { await db.end(); }
 }
 main().catch(err => { console.error(err.message); process.exitCode = 1; });

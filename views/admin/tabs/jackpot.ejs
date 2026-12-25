@@ -16,6 +16,8 @@
   .jp-char-counter { font-size: 11px; color: var(--text-muted); margin-top: 4px; text-align: right; }
   .jp-char-counter.over { color: var(--danger); font-weight: 600; }
   .jp-row-invalid { background: rgba(239,68,68,.07); }
+  .jp-form-grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
+  @media (max-width: 640px) { .jp-form-grid-3 { grid-template-columns: 1fr; } }
 </style>
 
 <%
@@ -27,25 +29,26 @@
   ];
   var chestBadgeClass = ['badge-warning', 'badge-info', 'badge-purple', 'badge-success'];
   var itemsList = jackpotItems || [];
-  var directCounts = [0, 0, 0, 0];
+  var chestCounts = [0, 0, 0, 0];
+  var chestRatioSums = [0, 0, 0, 0];
   itemsList.forEach(function(it) {
     var cid = Number(it.chest_id);
-    if (cid >= 0 && cid <= 3) directCounts[cid]++;
+    var r = it.ratio == null ? 1 : Number(it.ratio);
+    if (cid >= 0 && cid <= 3) {
+      chestCounts[cid]++;
+      if (Number.isFinite(r) && r > 0) chestRatioSums[cid] += r;
+    }
   });
-  var cumulativeCounts = [
-    directCounts[0],
-    directCounts[0] + directCounts[1],
-    directCounts[0] + directCounts[1] + directCounts[2],
-    directCounts[0] + directCounts[1] + directCounts[2] + directCounts[3]
-  ];
   var optMap = {};
   (optionTemplates || []).forEach(function(o) { optMap[o.id] = o.name; });
 
   var invalidRows = [];
   itemsList.forEach(function(it) {
     var errs = [];
+    var r = it.ratio == null ? 1 : Number(it.ratio);
     if (!it.template_name) errs.push('Item ID #' + it.item_id + ' không tồn tại');
     if (!Number.isInteger(Number(it.quantity)) || Number(it.quantity) <= 0) errs.push('Số lượng <= 0');
+    if (!Number.isFinite(r) || r < 0 || r > 1000000) errs.push('Tỷ lệ không hợp lệ');
     if (Number(it.chest_id) < 0 || Number(it.chest_id) > 3) errs.push('Cấp rương không hợp lệ');
     try {
       var parsed = typeof it.item_options === 'string' ? JSON.parse(it.item_options) : it.item_options;
@@ -66,7 +69,7 @@
 
 <div class="jp-info-banner">
   <div>
-    <strong>Cơ chế Rương Jackpot:</strong> Rương cấp cao kế thừa toàn bộ quà của rương cấp thấp hơn (VD: mở <b>Kim cương</b> có thể ra quà của cả 4 cấp). Các món trong cùng pool có <b>tỉ lệ ngang nhau</b> (1 / tổng số món).
+    <strong>Cơ chế Rương Jackpot:</strong> Mỗi cấp rương chỉ ra <b>đúng các phần quà được cấu hình cho cấp rương đó</b>. Xác suất trúng từng món = <b>Tỷ lệ món / Tổng tỷ lệ của rương</b> (món có tỷ lệ <code>0</code> sẽ không rơi).
   </div>
   <div>
     Tổng quà hiện tại: <strong><%= itemsList.length %></strong> món
@@ -88,8 +91,8 @@
   <% chestRanks.forEach(function(rank, idx) { %>
     <button type="button" class="jp-chest-tab" data-chest="<%= idx %>" onclick="filterJackpotChest('<%= idx %>')">
       Rương <%= rank.name %>
-      <span class="jp-chest-count" title="Riêng rương này: <%= directCounts[idx] %> | Tổng pool khi mở: <%= cumulativeCounts[idx] %>">
-        <%= directCounts[idx] %> (pool <%= cumulativeCounts[idx] %>)
+      <span class="jp-chest-count" title="Số món: <%= chestCounts[idx] %> | Tổng trọng số tỷ lệ: <%= Number(chestRatioSums[idx].toFixed(4)) %>">
+        <%= chestCounts[idx] %> món · ∑<%= Number(chestRatioSums[idx].toFixed(2)) %>
       </span>
     </button>
   <% }); %>
@@ -115,7 +118,7 @@
         <th>Cấp Rương</th>
         <th>Vật phẩm</th>
         <th>Số lượng</th>
-        <th>Tỉ lệ (tại rương này)</th>
+        <th>Tỷ lệ</th>
         <th>Options</th>
         <th>Hành động</th>
       </tr>
@@ -129,8 +132,9 @@
             var badgeCls = chestBadgeClass[cid] || 'badge-info';
             var itemName = item.template_name || ('Vật phẩm #' + item.item_id);
             var itemImg = item.icon_id != null ? '/api/icon/' + item.icon_id + '.png' : '';
-            var poolSize = cumulativeCounts[cid] || 0;
-            var ratePercent = poolSize > 0 ? (100 / poolSize).toFixed(2) : '0.00';
+            var itemRatio = item.ratio == null ? 1 : Number(item.ratio);
+            var totalChestRatio = chestRatioSums[cid] || 0;
+            var actualPercent = (totalChestRatio > 0 && itemRatio > 0) ? ((itemRatio / totalChestRatio) * 100).toFixed(2) : '0.00';
             var parsedOpts = [];
             try {
               var rawArr = typeof item.item_options === 'string' ? JSON.parse(item.item_options) : item.item_options;
@@ -141,6 +145,7 @@
               chest_id: item.chest_id,
               item_id: item.item_id,
               quantity: item.quantity,
+              ratio: itemRatio,
               item_options: item.item_options,
               template_name: item.template_name,
               icon_id: item.icon_id
@@ -158,8 +163,8 @@
             </td>
             <td class="spin-mono">× <%= Number(item.quantity).toLocaleString('vi-VN') %></td>
             <td>
-              <strong><%= ratePercent %>%</strong>
-              <span class="jp-rate-sub">1 / <%= poolSize %> món</span>
+              <strong><%= actualPercent %>%</strong>
+              <span class="jp-rate-sub">Setup: <%= Number(itemRatio.toFixed(4)) %> / <%= Number(totalChestRatio.toFixed(4)) %></span>
             </td>
             <td>
               <% if (item._validationErrors.length) { %>
@@ -307,6 +312,7 @@
     var chestId = item.chest_id != null ? Number(item.chest_id) : defaultChest;
     var itemId = item.item_id == null ? '' : item.item_id;
     var quantity = item.quantity == null ? 1 : item.quantity;
+    var ratio = item.ratio == null ? 10 : item.ratio;
     var pairs = normalizeJpOptionsToPairs(item.item_options || '[]');
     var optionsStr = escapeJpHtml(JSON.stringify(pairs));
     var itemName = escapeJpHtml(item.template_name || '');
@@ -331,9 +337,10 @@
       +     '<span>' + (itemName || ('Item #' + itemId)) + ' <small>#' + itemId + '</small></span>'
       +   '</div>'
       + '</div>'
-      + '<div class="spin-form-grid">'
-      +   '<div class="form-group"><label class="form-label">Item Template ID</label><input type="number" class="form-input" id="' + prefix + 'JpItemId" value="' + itemId + '" readonly></div>'
+      + '<div class="jp-form-grid-3">'
+      +   '<div class="form-group"><label class="form-label">Item ID</label><input type="number" class="form-input" id="' + prefix + 'JpItemId" value="' + itemId + '" readonly></div>'
       +   '<div class="form-group"><label class="form-label">Số lượng</label><input type="number" min="1" class="form-input" id="' + prefix + 'JpQuantity" value="' + quantity + '"></div>'
+      +   '<div class="form-group"><label class="form-label">Tỷ lệ (trọng số)</label><input type="number" min="0" max="1000000" step="0.0001" class="form-input" id="' + prefix + 'JpRatio" value="' + ratio + '"></div>'
       + '</div>'
       + '<div class="form-group">'
       +   '<label class="form-label">Item Options (dạng [[id, chỉ số]])</label>'
@@ -465,10 +472,13 @@
     var itemIdRaw = document.getElementById(prefix + 'JpItemId').value;
     var itemId = Number(itemIdRaw);
     var quantity = Number(document.getElementById(prefix + 'JpQuantity').value);
+    var ratioRaw = document.getElementById(prefix + 'JpRatio').value;
+    var ratio = Number(ratioRaw);
     var rawOptions = (document.getElementById(prefix + 'JpOptions').value || '[]').trim();
 
     if (!itemIdRaw) return showToast('Vui lòng chọn vật phẩm từ danh sách!', 'error');
     if (!Number.isInteger(quantity) || quantity < 1) return showToast('Số lượng phải là số nguyên >= 1!', 'error');
+    if (ratioRaw === '' || !Number.isFinite(ratio) || ratio < 0 || ratio > 1000000) return showToast('Tỷ lệ phải là số từ 0 đến 1.000.000!', 'error');
 
     var parsedOpts;
     try {
@@ -489,6 +499,7 @@
       chest_id: chestId,
       item_id: itemId,
       quantity: quantity,
+      ratio: ratio,
       item_options: JSON.stringify(parsedOpts)
     };
     if (prefix === 'edit') data.id = Number(document.getElementById('editJpId').value);

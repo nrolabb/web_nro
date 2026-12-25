@@ -1,6 +1,6 @@
 const { isLogin } = require('../../middleware/auth.middleware');
 const config = require('../../config');
-const { rankLevel, rewards } = require('../../helper/jackpot');
+const { rankLevel, rewards, pickWeightedReward } = require('../../helper/jackpot');
 const { randomInt } = require('crypto');
 const jwt = require('jsonwebtoken');
 const poolService = require('../../helper/jackpot-pools');
@@ -32,11 +32,12 @@ module.exports = {
             const [[player]] = await db.query('SELECT id FROM player WHERE account_id = ? LIMIT 1', [account.id]);
             if (!player) return await fail('Hãy tạo nhân vật trong game trước khi mở rương.');
             const pool = await rewards(db, chestId);
-            if (!pool.length) return await fail('Rương chưa được cấu hình phần thưởng.');
+            const pickedReward = pickWeightedReward(pool, randomInt);
+            if (!pool.length || !pickedReward) return await fail('Rương chưa được cấu hình phần thưởng.');
             const draw = await poolService.drawPool(db, chestId, price);
             const reward = draw.won
                 ? { type: 'jackpot', name: 'JACKPOT ' + config.accountRanks[chestId].name, amount: draw.payout, quantity: 1, chest_id: chestId }
-                : { ...pool[randomInt(pool.length)], type: 'item' };
+                : { ...pickedReward, type: 'item' };
             const newBalance = Number(locked.vnd) - price + draw.payout;
             if (!Number.isSafeInteger(newBalance) || newBalance > 2147483647) return await fail('Số dư sau nhận Jackpot vượt giới hạn. Vui lòng liên hệ quản trị viên.');
             await db.query('UPDATE account SET vnd = vnd - ?, balance_note = ? WHERE id = ?', [price, 'Jackpot rương ' + chestId + ': ' + reward.name, account.id]);
