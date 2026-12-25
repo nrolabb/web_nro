@@ -17,6 +17,8 @@
   .jp-char-counter.over { color: var(--danger); font-weight: 600; }
   .jp-row-invalid { background: rgba(239,68,68,.07); }
   .jp-form-grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
+  .jp-rate-preview { margin: -4px 0 12px; padding: 8px 11px; border-radius: 8px; background: rgba(99,102,241,.09); border: 1px solid rgba(99,102,241,.22); font-size: 12px; color: var(--text-secondary); }
+  .jp-rate-preview strong { color: var(--accent-primary); font-size: 13px; }
   @media (max-width: 640px) { .jp-form-grid-3 { grid-template-columns: 1fr; } }
 </style>
 
@@ -91,8 +93,8 @@
   <% chestRanks.forEach(function(rank, idx) { %>
     <button type="button" class="jp-chest-tab" data-chest="<%= idx %>" onclick="filterJackpotChest('<%= idx %>')">
       Rương <%= rank.name %>
-      <span class="jp-chest-count" title="Số món: <%= chestCounts[idx] %> | Tổng trọng số tỷ lệ: <%= Number(chestRatioSums[idx].toFixed(4)) %>">
-        <%= chestCounts[idx] %> món · ∑<%= Number(chestRatioSums[idx].toFixed(2)) %>
+      <span class="jp-chest-count" title="Số món: <%= chestCounts[idx] %> | Tổng điểm tỷ lệ: <%= Number(chestRatioSums[idx].toFixed(4)) %>">
+        <%= chestCounts[idx] %> món
       </span>
     </button>
   <% }); %>
@@ -164,7 +166,7 @@
             <td class="spin-mono">× <%= Number(item.quantity).toLocaleString('vi-VN') %></td>
             <td>
               <strong><%= actualPercent %>%</strong>
-              <span class="jp-rate-sub">Setup: <%= Number(itemRatio.toFixed(4)) %> / <%= Number(totalChestRatio.toFixed(4)) %></span>
+              <span class="jp-rate-sub">Điểm tỷ lệ: <%= Number(itemRatio.toFixed(4)) %></span>
             </td>
             <td>
               <% if (item._validationErrors.length) { %>
@@ -199,6 +201,8 @@
   var jpItemTemplates = decodeJpHex('<%= Buffer.from(JSON.stringify(itemTemplates || []), "utf8").toString("hex") %>');
   var jpOptionTemplates = decodeJpHex('<%= Buffer.from(JSON.stringify(optionTemplates || []), "utf8").toString("hex") %>');
   var jpRanks = decodeJpHex('<%= Buffer.from(JSON.stringify(chestRanks), "utf8").toString("hex") %>');
+  var jpChestRatioSums = decodeJpHex('<%= Buffer.from(JSON.stringify(chestRatioSums), "utf8").toString("hex") %>');
+  var jpEditingOrig = { chestId: null, ratio: 0 };
   var jpOptionCatalog = {};
   var jpComboHtmlCache = { item: Object.create(null), option: Object.create(null) };
   var JP_COMBO_LIMIT = 200;
@@ -326,7 +330,7 @@
       + (item.id ? '<input type="hidden" id="' + prefix + 'JpId" value="' + item.id + '">' : '')
       + '<div class="form-group">'
       +   '<label class="form-label">Cấp Rương</label>'
-      +   '<select class="form-input" id="' + prefix + 'JpChestId">' + chestOptions + '</select>'
+      +   '<select class="form-input" id="' + prefix + 'JpChestId" onchange="updateJpRatePreview(\'' + prefix + '\')">' + chestOptions + '</select>'
       + '</div>'
       + '<div class="form-group">'
       +   '<label class="form-label">Chọn vật phẩm</label>'
@@ -340,8 +344,9 @@
       + '<div class="jp-form-grid-3">'
       +   '<div class="form-group"><label class="form-label">Item ID</label><input type="number" class="form-input" id="' + prefix + 'JpItemId" value="' + itemId + '" readonly></div>'
       +   '<div class="form-group"><label class="form-label">Số lượng</label><input type="number" min="1" class="form-input" id="' + prefix + 'JpQuantity" value="' + quantity + '"></div>'
-      +   '<div class="form-group"><label class="form-label">Tỷ lệ (trọng số)</label><input type="number" min="0" max="1000000" step="0.0001" class="form-input" id="' + prefix + 'JpRatio" value="' + ratio + '"></div>'
+      +   '<div class="form-group"><label class="form-label">Tỷ lệ (%)</label><input type="number" min="0" max="1000000" step="0.0001" class="form-input" id="' + prefix + 'JpRatio" value="' + ratio + '" oninput="updateJpRatePreview(\'' + prefix + '\')"></div>'
       + '</div>'
+      + '<div class="jp-rate-preview" id="' + prefix + 'JpRatePreview"></div>'
       + '<div class="form-group">'
       +   '<label class="form-label">Item Options (dạng [[id, chỉ số]])</label>'
       +   '<div class="spin-option-field">'
@@ -352,12 +357,39 @@
       + '</div>';
   }
 
+  function updateJpRatePreview(prefix) {
+    var box = document.getElementById(prefix + 'JpRatePreview');
+    if (!box) return;
+    var chestId = Number(document.getElementById(prefix + 'JpChestId').value);
+    var ratioVal = Number(document.getElementById(prefix + 'JpRatio').value);
+    if (!Number.isFinite(ratioVal) || ratioVal < 0) {
+      box.innerHTML = 'Vui lòng nhập tỷ lệ >= 0.';
+      return;
+    }
+    var baseSum = Number(jpChestRatioSums[chestId] || 0);
+    if (prefix === 'edit' && jpEditingOrig.chestId === chestId) {
+      baseSum = Math.max(0, baseSum - jpEditingOrig.ratio);
+    }
+    var newTotal = baseSum + ratioVal;
+    if (ratioVal === 0 || newTotal <= 0) {
+      box.innerHTML = 'Xác suất trúng thực tế: <strong>0.00%</strong> (tạm ẩn, không rơi khi mở rương).';
+      return;
+    }
+    var pct = ((ratioVal / newTotal) * 100).toFixed(2);
+    var note = Math.abs(newTotal - 100) < 0.0001
+      ? 'tổng tỷ lệ rương vừa tròn 100%'
+      : 'quy đổi từ ' + Number(ratioVal.toFixed(4)) + ' / tổng ' + Number(newTotal.toFixed(4)) + ' của rương';
+    box.innerHTML = 'Xác suất trúng thực tế sau khi lưu: <strong>' + pct + '%</strong> (' + note + ').';
+  }
+
   function openAddJackpotItemModal() {
+    jpEditingOrig = { chestId: null, ratio: 0 };
     openModal('Thêm Phần Quà Rương Jackpot', jpItemFormHtml('add', {}), '<button class="btn btn-primary" onclick="submitJackpotItem(\'add\')">Thêm phần quà</button>');
     prepareJpModal('add');
   }
 
   function openEditJackpotItemModal(item) {
+    jpEditingOrig = { chestId: Number(item.chest_id), ratio: Math.max(0, Number(item.ratio || 0)) };
     openModal('Sửa Phần Quà #' + item.id, jpItemFormHtml('edit', item), '<button class="btn btn-primary" onclick="submitJackpotItem(\'edit\')">Lưu thay đổi</button>');
     prepareJpModal('edit');
   }
@@ -366,6 +398,7 @@
     document.getElementById('modalContent').classList.add('spin-main-modal');
     closeJpOptionPanel();
     updateJpOptionCounter(prefix);
+    updateJpRatePreview(prefix);
   }
 
   function filterJpTemplateCombo(prefix, keyword) {
