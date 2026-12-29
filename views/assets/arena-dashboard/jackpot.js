@@ -233,21 +233,18 @@ async function animateReward(winner) {
  }
  revealing = true; modal.classList.remove('hidden');
  const winningCard = rail.children[50];
+ const viewport = rail.parentElement;
  const itemStep = rail.children[1].offsetLeft - rail.children[0].offsetLeft;
- const centerMarker = modal.querySelector('.roulette-center-line');
- const markerRect = centerMarker.getBoundingClientRect();
- const markerCenterX = markerRect.left + markerRect.width / 2;
- const winningCardRect = winningCard.getBoundingClientRect();
- const targetX = winningCardRect.left + winningCardRect.width / 2 - markerCenterX;
- const viewportWidth = rail.parentElement.clientWidth;
+ // Use unscaled layout coordinates so modalZoom's initial scale(0.85) never shrinks the stop offset.
+ const getTargetX = () => (rail.offsetLeft || 0) + winningCard.offsetLeft + winningCard.offsetWidth / 2 - viewport.clientWidth / 2;
  await new Promise(resolve => {
   let start, lastCardIndex = -1;
   function frame(now) {
    if (start === undefined) start = now;
    const progress = Math.min((now - start) / 5500, 1);
-   const eased = 1 - Math.pow(1 - progress, 4.2), currentX = targetX * eased;
+   const eased = 1 - Math.pow(1 - progress, 4.2), currentX = getTargetX() * eased;
    rail.style.transform = 'translateX(' + -currentX + 'px)';
-   const passingIndex = Math.floor((currentX + viewportWidth / 2) / itemStep);
+   const passingIndex = itemStep > 0 ? Math.floor((currentX + viewport.clientWidth / 2) / itemStep) : -1;
    if (passingIndex !== lastCardIndex) { lastCardIndex = passingIndex; SoundFX.playCaseTick(1 - progress * .85); }
    if (progress < 1) requestAnimationFrame(frame); else resolve();
   }
