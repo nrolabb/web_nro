@@ -82,6 +82,8 @@ module.exports = {
         ios: process.env.DOWNLOAD_IOS || "https://testflight.apple.com/join/6OHPuQQZ",
         apk: process.env.DOWNLOAD_APK || "#"
     },
+    webGameUrl: process.env.WEB_GAME_URL || "/web_game/",
+    showPlayNowButton: !["false", "0", "no", "off"].includes((process.env.SHOW_PLAY_NOW_BUTTON || "true").trim().toLowerCase()),
     sidebar: [
         { name: "Trang chủ", path: "/", icon: "" },
         { name: "Boss Live", path: "/boss", icon: "" },

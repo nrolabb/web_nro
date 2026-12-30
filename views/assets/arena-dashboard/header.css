@@ -42,6 +42,10 @@
 .main-header .nav-item:focus-visible { background: #d10b0b; color: #fff; }
 .main-header .nav-item.active,
 .main-header .nav-item[aria-current="page"] { background: #d10b0b; color: #fff; box-shadow: 0 2px 5px rgba(139, 0, 0, .25); font-weight: 700; }
+.main-header .nav-item-play { display: inline-flex; align-items: center; justify-content: center; gap: 6px; background: #16a34a; color: #fff; box-shadow: 0 2px 6px rgba(22, 163, 74, .35); }
+.main-header .nav-item-play:hover,
+.main-header .nav-item-play:active,
+.main-header .nav-item-play:focus-visible { background: #15803d; color: #fff; }
 .main-header .header-right { display: flex; align-items: center; gap: 8px; flex-shrink: 0; width: auto; }
 .main-header .dashboard-login { display: inline-flex; align-items: center; justify-content: center; padding: 10px 14px; border-radius: 10px; font-size: 12px; font-weight: 600; color: #fff; border: 1px solid transparent; transition: background .18s ease; }
 .main-header .dashboard-login:hover { background: #b50909; color: #fff; }

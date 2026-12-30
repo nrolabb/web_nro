@@ -68,6 +68,33 @@ const gameDataDir = process.env.NRO_GAME_DATA_DIR
 app.use("/api/icon-x2", express.static(path.join(gameDataDir, "icon/x2")));
 app.use("/api/icon", express.static(path.join(gameDataDir, "icon/x4")));
 
+const webGameDirs = process.env.WEB_GAME_DIR
+  ? [path.resolve(process.env.WEB_GAME_DIR)]
+  : [path.resolve(__dirname, "../web_game"), path.resolve(__dirname, "./web_game")];
+
+const setWebGameHeaders = (res, filePath) => {
+  const lowerPath = filePath.toLowerCase();
+  if (lowerPath.endsWith(".br")) {
+    res.setHeader("Content-Encoding", "br");
+  } else if (lowerPath.endsWith(".gz")) {
+    res.setHeader("Content-Encoding", "gzip");
+  }
+  if (lowerPath.endsWith(".wasm") || lowerPath.endsWith(".wasm.br") || lowerPath.endsWith(".wasm.gz")) {
+    res.setHeader("Content-Type", "application/wasm");
+  } else if (lowerPath.endsWith(".js.br") || lowerPath.endsWith(".js.gz")) {
+    res.setHeader("Content-Type", "application/javascript; charset=utf-8");
+  } else if (lowerPath.endsWith(".data.br") || lowerPath.endsWith(".data.gz")) {
+    res.setHeader("Content-Type", "application/octet-stream");
+  } else if (lowerPath.endsWith(".json.br") || lowerPath.endsWith(".json.gz")) {
+    res.setHeader("Content-Type", "application/json; charset=utf-8");
+  }
+};
+
+app.get("/web_game", (req, res) => res.redirect(301, "/web_game/"));
+webGameDirs.forEach((dir) => {
+  app.use("/web_game", express.static(dir, { setHeaders: setWebGameHeaders }));
+});
+
 // Use a pool so a MySQL restart or idle timeout cannot permanently leave the
 // running website with a closed connection.
 const connection = mysql.createPool({
