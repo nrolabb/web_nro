@@ -1,4 +1,5 @@
 const express = require("express");
+const net = require("net");
 const mysql = require("mysql2");
 const config = require("./config");
 const bodyParser = require("body-parser");
@@ -130,7 +131,55 @@ app.get("/health", (req, res) => {
   });
 });
 
-app.listen(port, config.host, async () => {
+const server = app.listen(port, config.host, async () => {
   console.log(`Website đang chạy tại http://${config.host}:${port}`);
   middleware({ app, sql: connection });
+});
+
+// Proxy WebSocket /ws and /ws2 from the HTTPS/HTTP web origin to the local game server WebSocket listener.
+server.on("upgrade", (req, clientSocket, head) => {
+  const pathname = (req.url || "").split("?")[0];
+  if (pathname !== "/ws" && pathname !== "/ws2") {
+    clientSocket.write("HTTP/1.1 404 Not Found\r\nConnection: close\r\n\r\n");
+    clientSocket.destroy();
+    return;
+  }
+
+  clientSocket.setNoDelay(true);
+  const upstream = net.connect(config.gameWsPort, config.gameWsHost, () => {
+    upstream.setNoDelay(true);
+    let rawRequest = `${req.method} ${req.url} HTTP/${req.httpVersion}\r\n`;
+    let hasForwardedFor = false;
+    for (let i = 0; i < req.rawHeaders.length; i += 2) {
+      const headerName = req.rawHeaders[i];
+      const headerVal = req.rawHeaders[i + 1];
+      if (headerName.toLowerCase() === "x-forwarded-for") hasForwardedFor = true;
+      rawRequest += `${headerName}: ${headerVal}\r\n`;
+    }
+    if (!hasForwardedFor && req.socket?.remoteAddress) {
+      rawRequest += `X-Forwarded-For: ${req.socket.remoteAddress}\r\n`;
+    }
+    rawRequest += "\r\n";
+
+    upstream.write(rawRequest);
+    if (head && head.length > 0) upstream.write(head);
+    upstream.pipe(clientSocket);
+    clientSocket.pipe(upstream);
+  });
+
+  const cleanup = () => {
+    if (!clientSocket.destroyed) clientSocket.destroy();
+    if (!upstream.destroyed) upstream.destroy();
+  };
+
+  upstream.on("error", (err) => {
+    console.error(`[WS Proxy] Không kết nối được tới ${config.gameWsHost}:${config.gameWsPort}:`, err.message);
+    if (!clientSocket.destroyed) {
+      clientSocket.write("HTTP/1.1 502 Bad Gateway\r\nConnection: close\r\n\r\n");
+    }
+    cleanup();
+  });
+  clientSocket.on("error", cleanup);
+  upstream.on("close", cleanup);
+  clientSocket.on("close", cleanup);
 });

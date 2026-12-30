@@ -84,6 +84,8 @@ module.exports = {
     },
     webGameUrl: process.env.WEB_GAME_URL || "/web_game/",
     showPlayNowButton: !["false", "0", "no", "off"].includes((process.env.SHOW_PLAY_NOW_BUTTON || "true").trim().toLowerCase()),
+    gameWsHost: process.env.GAME_WS_HOST || "127.0.0.1",
+    gameWsPort: Number(process.env.GAME_WS_PORT) || 14446,
     sidebar: [
         { name: "Trang chủ", path: "/", icon: "" },
         { name: "Boss Live", path: "/boss", icon: "" },
