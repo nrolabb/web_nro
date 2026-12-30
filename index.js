@@ -70,7 +70,7 @@ app.use("/api/icon", express.static(path.join(gameDataDir, "icon/x4")));
 
 const webGameDirs = process.env.WEB_GAME_DIR
   ? [path.resolve(process.env.WEB_GAME_DIR)]
-  : [path.resolve(__dirname, "../web_game"), path.resolve(__dirname, "./web_game")];
+  : [path.resolve(__dirname, "./web_game"), path.resolve(__dirname, "../web_game")];
 
 const setWebGameHeaders = (res, filePath) => {
   const lowerPath = filePath.toLowerCase();
@@ -90,7 +90,6 @@ const setWebGameHeaders = (res, filePath) => {
   }
 };
 
-app.get("/web_game", (req, res) => res.redirect(301, "/web_game/"));
 webGameDirs.forEach((dir) => {
   app.use("/web_game", express.static(dir, { setHeaders: setWebGameHeaders }));
 });
