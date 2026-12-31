@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title><%= typeof pageTitle !== 'undefined' ? pageTitle : 'Res NRO Store' %> - Arena Thần Rồng</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+  <link rel="stylesheet" href="/res-nro/assets/res-nro.css?v=20261231">
+</head>
+<body class="res-body" data-logged-in="<%= account ? '1' : '0' %>" data-balance="<%= account ? Number(account.vnd || 0) : 0 %>">
+  <header class="res-topbar">
+    <div class="res-container res-topbar-inner">
+      <div class="res-topbar-left">
+        <a href="/res-nro" class="res-brand" aria-label="Res NRO Store">
+          <span class="res-brand-icon"><i class="fa-solid fa-gem"></i></span>
+          <span class="res-brand-text">
+            <strong>RES NRO</strong>
+            <small>ASSET MARKETPLACE</small>
+          </span>
+        </a>
+        <a href="/" class="res-back-game" title="Quay về trang web game">
+          <i class="fa-solid fa-arrow-left"></i>
+          <span>Về trang game</span>
+        </a>
+      </div>
+
+      <nav class="res-nav" aria-label="Điều hướng Res NRO">
+        <a href="/res-nro" class="res-nav-link <%= activeTab === 'shop' ? 'is-active' : '' %>">
+          <i class="fa-solid fa-store"></i>
+          <span>Cửa hàng</span>
+        </a>
+        <a href="/res-nro/cart" class="res-nav-link <%= activeTab === 'cart' ? 'is-active' : '' %>">
+          <i class="fa-solid fa-cart-shopping"></i>
+          <span>Giỏ hàng</span>
+          <span class="res-badge <%= Number(cartCount || 0) > 0 ? '' : 'is-empty' %>" id="res-cart-badge"><%= Number(cartCount || 0) %></span>
+        </a>
+        <a href="/res-nro/cart#purchased-section" class="res-nav-link">
+          <i class="fa-solid fa-cloud-arrow-down"></i>
+          <span>Đã mua</span>
+          <span class="res-badge res-badge-owned <%= Number(purchasedCount || 0) > 0 ? '' : 'is-empty' %>" id="res-owned-badge"><%= Number(purchasedCount || 0) %></span>
+        </a>
+      </nav>
+
+      <div class="res-topbar-right">
+        <% if (account) { %>
+          <div class="res-wallet-pill">
+            <div class="res-wallet-info">
+              <span class="res-wallet-user"><%= account.username %></span>
+              <span class="res-wallet-balance">
+                <i class="fa-solid fa-coins"></i>
+                <strong id="res-user-balance"><%= Number(account.vnd || 0).toLocaleString('vi-VN') %></strong> điểm
+              </span>
+            </div>
+            <a href="/naptien" class="res-topup-btn" title="Nạp thêm điểm">
+              <i class="fa-solid fa-plus"></i>
+            </a>
+          </div>
+        <% } else { %>
+          <a href="/login" class="res-auth-btn res-auth-login">Đăng nhập</a>
+          <a href="/register" class="res-auth-btn res-auth-register">Đăng ký</a>
+        <% } %>
+      </div>
+    </div>
+  </header>
+
+  <div class="res-toast-stack" id="res-toast-stack" aria-live="polite" aria-atomic="true"></div>

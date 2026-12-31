@@ -7,6 +7,9 @@
        navItems.forEach(([path, label]) => { %>
       <a href="<%= path %>" class="nav-item <%= currentPath === path ? 'active' : '' %>" <% if (currentPath === path) { %>aria-current="page"<% } %>><%= label %></a>
     <% }) %>
+    <% if (options.config.enableResNro) { %>
+    <a href="/res-nro" class="nav-item nav-item-res <%= currentPath.startsWith('/res-nro') ? 'active' : '' %>"><i class="fa-solid fa-gem" aria-hidden="true"></i> Res NRO</a>
+    <% } %>
     <% if (options.config.showPlayNowButton) { %>
     <a href="<%= options.config.webGameUrl || '/web_game/' %>" target="_blank" rel="noopener noreferrer" class="nav-item nav-item-play"><i class="fa-solid fa-gamepad" aria-hidden="true"></i> Chơi ngay</a>
     <% } %>

@@ -1,0 +1,167 @@
+<%- include('./partials/header.ejs', { pageTitle: 'Kho Resource NRO' }) %>
+
+<main class="res-main">
+  <div class="res-container">
+    <section class="res-hero">
+      <div>
+        <span class="res-hero-kicker"><i class="fa-solid fa-sparkles"></i> Cửa hàng tài nguyên độc quyền</span>
+        <h1>Kho Resource NRO</h1>
+        <p>Tổng hợp Cải trang, Aura, Hiệu ứng chất lượng cao dành riêng cho cộng đồng NRO. Thanh toán bằng số dư tài khoản, nhận link tải xuống ngay lập tức.</p>
+      </div>
+      <div class="res-hero-stats">
+        <div class="res-stat-box">
+          <strong><%= items.length %></strong>
+          <span>Đang mở bán</span>
+        </div>
+        <div class="res-stat-box">
+          <strong id="res-stat-owned"><%= Number(purchasedCount || 0) %></strong>
+          <span>Đã sở hữu</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="res-toolbar" aria-label="Bộ lọc resource">
+      <div class="res-category-pills">
+        <% categories.forEach((cat, idx) => { %>
+          <button type="button" class="res-pill <%= idx === 0 ? 'is-active' : '' %>" data-category="<%= cat.key %>">
+            <%= cat.label %>
+          </button>
+        <% }) %>
+      </div>
+
+      <div class="res-search-controls">
+        <div class="res-search-box">
+          <i class="fa-solid fa-magnifying-glass"></i>
+          <input type="search" id="res-search-input" placeholder="Tìm theo tên hoặc ID ảnh...">
+        </div>
+        <select id="res-sort-select" class="res-sort-select" aria-label="Sắp xếp">
+          <option value="newest">Mới nhất</option>
+          <option value="price-asc">Giá: Thấp đến cao</option>
+          <option value="price-desc">Giá: Cao đến thấp</option>
+        </select>
+      </div>
+    </section>
+
+    <% if (!items.length) { %>
+      <div class="res-empty">
+        <i class="fa-solid fa-box-open"></i>
+        <h3>Chưa có resource nào được đăng bán</h3>
+        <p>Các gói cải trang, aura mới sẽ sớm được cập nhật trong bảng <code>res_sale</code>.</p>
+      </div>
+    <% } else { %>
+      <section class="res-grid" id="res-shop-grid">
+        <% items.forEach((item) => { %>
+          <article
+            class="res-card"
+            data-id="<%= item.id %>"
+            data-name="<%= item.name %>"
+            data-price="<%= item.price %>"
+            data-category="<%= item.category %>"
+            data-thumb="<%= item.thumbnail %>"
+            data-thumb-url="<%= item.thumbnailUrl %>"
+            data-owned="<%= item.owned ? '1' : '0' %>"
+          >
+            <div class="res-card-thumb">
+              <span class="res-thumb-tag"><%= item.categoryLabel %></span>
+              <% if (item.owned) { %>
+                <span class="res-thumb-owned"><i class="fa-solid fa-check"></i> Đã sở hữu</span>
+              <% } else { %>
+                <span class="res-thumb-id">#<%= item.thumbnail %></span>
+              <% } %>
+              <img
+                src="<%= item.thumbnailUrl %>"
+                alt="<%= item.name %>"
+                loading="lazy"
+                onerror="this.onerror=null;this.src='/res-nro/thumbnail/default.svg'"
+              >
+            </div>
+
+            <div class="res-card-body">
+              <h2 class="res-card-title"><%= item.name %></h2>
+              <% if (item.description) { %>
+                <p class="res-card-desc"><%= item.description %></p>
+              <% } %>
+
+              <div class="res-card-price-row">
+                <div class="res-price">
+                  <%= item.price.toLocaleString('vi-VN') %> <small>điểm</small>
+                </div>
+              </div>
+
+              <% if (item.owned) { %>
+                <div class="res-card-actions is-single">
+                  <a href="<%= item.linkDownload %>" target="_blank" rel="noopener noreferrer" class="res-btn res-btn-download">
+                    <i class="fa-solid fa-download"></i> Tải xuống
+                  </a>
+                </div>
+              <% } else { %>
+                <div class="res-card-actions">
+                  <button type="button" class="res-btn res-btn-primary" data-action="buy-now">
+                    <i class="fa-solid fa-bolt"></i> Mua ngay
+                  </button>
+                  <button
+                    type="button"
+                    class="res-btn <%= item.inCart ? 'res-btn-in-cart' : 'res-btn-secondary' %>"
+                    data-action="add-cart"
+                    data-in-cart="<%= item.inCart ? '1' : '0' %>"
+                  >
+                    <% if (item.inCart) { %>
+                      <i class="fa-solid fa-cart-check"></i> Trong giỏ
+                    <% } else { %>
+                      <i class="fa-solid fa-cart-plus"></i> Thêm giỏ
+                    <% } %>
+                  </button>
+                </div>
+              <% } %>
+            </div>
+          </article>
+        <% }) %>
+      </section>
+
+      <div class="res-empty" id="res-filter-empty" hidden>
+        <i class="fa-solid fa-filter-circle-xmark"></i>
+        <h3>Không tìm thấy resource phù hợp</h3>
+        <p>Thử đổi từ khóa tìm kiếm hoặc chọn danh mục khác.</p>
+      </div>
+    <% } %>
+  </div>
+</main>
+
+<!-- Modal xác nhận Mua ngay -->
+<div class="res-modal-backdrop" id="res-buy-modal" hidden>
+  <div class="res-modal" role="dialog" aria-modal="true" aria-labelledby="res-modal-title">
+    <div class="res-modal-header">
+      <h3 id="res-modal-title">Xác nhận mua ngay</h3>
+      <button type="button" class="res-modal-close" data-modal-close aria-label="Đóng">
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+    </div>
+    <div class="res-modal-body">
+      <div class="res-modal-item-preview">
+        <img id="res-modal-thumb" src="/res-nro/thumbnail/default.svg" alt="" onerror="this.onerror=null;this.src='/res-nro/thumbnail/default.svg'">
+        <div>
+          <strong id="res-modal-name" style="display:block;color:#fff;margin-bottom:4px;"></strong>
+          <span style="color:#fbbf24;font-weight:700;" id="res-modal-price"></span>
+        </div>
+      </div>
+      <p style="margin:0;">
+        Số dư tài khoản hiện tại: <strong id="res-modal-balance" style="color:#38bdf8;"></strong>.<br>
+        Hệ thống sẽ trừ trực tiếp số dư và mở khóa nút tải xuống ngay lập tức.
+      </p>
+    </div>
+    <div class="res-modal-footer">
+      <button type="button" class="res-btn res-btn-secondary" data-modal-close>Hủy</button>
+      <button type="button" class="res-btn res-btn-primary" id="res-modal-confirm">
+        <i class="fa-solid fa-check"></i> Xác nhận thanh toán
+      </button>
+    </div>
+  </div>
+</div>
+
+<footer class="res-footer">
+  <div class="res-container">Res NRO Store &bull; Arena Thần Rồng</div>
+</footer>
+
+<script src="/res-nro/assets/res-nro.js?v=20261231" defer></script>
+</body>
+</html>

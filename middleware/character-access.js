@@ -4,6 +4,7 @@ const { verifySession } = require('./auth.middleware');
 // webhook authenticates the payment provider independently of browser sessions.
 const exemptRoutes = new Set([
   'login', 'register', 'auth/login', 'auth/register', 'auth/captcha', 'logout', 'api/sepay/webhook',
+  'res-nro', 'res-nro/cart', 'api/res-nro/cart/add', 'api/res-nro/cart/remove', 'api/res-nro/checkout', 'api/res-nro/buy-now',
 ]);
 
 module.exports = function characterAccess(route, routeDir, sql) {

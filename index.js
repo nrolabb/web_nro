@@ -62,6 +62,11 @@ app.use((req, res, next) => {
 
 // Cho phép truy cập vào tài nguyên tĩnh trong thư mục /views/assets
 app.use("/assets", express.static(path.join(__dirname, "/views/assets")));
+// Tài nguyên riêng của trang Res NRO (chỉ phục vụ khi ENABLE_RES_NRO=true)
+if (config.enableResNro) {
+  app.use("/res-nro/assets", express.static(path.join(__dirname, "views", "res_nro", "assets")));
+  app.use("/res-nro/thumbnail", express.static(path.join(__dirname, "views", "res_nro", "thumbnail")));
+}
 // Serve only the vendor files used by pages, not the entire installed dependency tree.
 const gameDataDir = process.env.NRO_GAME_DATA_DIR
   ? path.resolve(process.env.NRO_GAME_DATA_DIR)

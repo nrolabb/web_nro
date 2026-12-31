@@ -1,0 +1,137 @@
+<%- include('./partials/header.ejs', { pageTitle: 'Giỏ hàng & Đã mua - Res NRO' }) %>
+
+<main class="res-main">
+  <div class="res-container">
+    <!-- Phần 1: Giỏ hàng -->
+    <div class="res-page-heading">
+      <h1><i class="fa-solid fa-cart-shopping" style="color:#38bdf8;"></i> Giỏ hàng của bạn</h1>
+      <button
+        type="button"
+        id="res-clear-cart-btn"
+        class="res-btn res-btn-danger-ghost"
+        <%= cartItems.length ? '' : 'hidden' %>
+      >
+        <i class="fa-solid fa-trash-can"></i> Xóa tất cả
+      </button>
+    </div>
+
+    <section class="res-cart-layout">
+      <div class="res-cart-list" id="res-cart-list">
+        <% cartItems.forEach((item) => { %>
+          <article class="res-cart-item" data-id="<%= item.id %>" data-price="<%= item.price %>">
+            <div class="res-cart-item-thumb">
+              <img
+                src="<%= item.thumbnailUrl %>"
+                alt="<%= item.name %>"
+                onerror="this.onerror=null;this.src='/res-nro/thumbnail/default.svg'"
+              >
+            </div>
+            <div class="res-cart-item-info">
+              <h3><%= item.name %></h3>
+              <div class="res-cart-item-meta">
+                <span><%= item.categoryLabel %></span>
+                <span>&bull;</span>
+                <span>Thumbnail #<%= item.thumbnail %></span>
+              </div>
+            </div>
+            <div class="res-cart-item-right">
+              <div class="res-price"><%= item.price.toLocaleString('vi-VN') %> <small>điểm</small></div>
+              <button type="button" class="res-btn res-btn-danger-ghost" data-action="remove-cart" title="Xóa khỏi giỏ">
+                <i class="fa-solid fa-xmark"></i> Xóa
+              </button>
+            </div>
+          </article>
+        <% }) %>
+
+        <div class="res-empty" id="res-cart-empty" <%= cartItems.length ? 'hidden' : '' %>>
+          <i class="fa-solid fa-bag-shopping"></i>
+          <h3>Giỏ hàng đang trống</h3>
+          <p>Hãy chọn các gói cải trang, aura yêu thích từ cửa hàng để thêm vào giỏ.</p>
+          <a href="/res-nro" class="res-btn res-btn-primary">
+            <i class="fa-solid fa-store"></i> Quay lại cửa hàng
+          </a>
+        </div>
+      </div>
+
+      <aside class="res-summary-card" id="res-cart-summary" data-total="<%= totalPrice %>">
+        <h3>Tóm tắt thanh toán</h3>
+        <div class="res-summary-row">
+          <span>Số lượng</span>
+          <strong id="res-summary-count"><%= cartItems.length %> sản phẩm</strong>
+        </div>
+        <div class="res-summary-row">
+          <span>Số dư tài khoản</span>
+          <strong id="res-summary-balance" style="color:#38bdf8;"><%= Number(account?.vnd || 0).toLocaleString('vi-VN') %> điểm</strong>
+        </div>
+        <div class="res-summary-divider"></div>
+        <div class="res-summary-row res-summary-total">
+          <span>Tổng cộng</span>
+          <strong id="res-summary-total"><%= Number(totalPrice || 0).toLocaleString('vi-VN') %> điểm</strong>
+        </div>
+
+        <div class="res-balance-alert" id="res-balance-alert" <%= (totalPrice > 0 && Number(account?.vnd || 0) < totalPrice) ? '' : 'hidden' %>>
+          <span><i class="fa-solid fa-triangle-exclamation"></i> Số dư không đủ! Bạn còn thiếu <strong id="res-shortage-amount"><%= Math.max(0, totalPrice - Number(account?.vnd || 0)).toLocaleString('vi-VN') %> điểm</strong>.</span>
+          <a href="/naptien">Nạp thêm điểm ngay &rarr;</a>
+        </div>
+
+        <div class="res-summary-actions">
+          <button
+            type="button"
+            id="res-checkout-btn"
+            class="res-btn res-btn-primary"
+            <%= cartItems.length ? '' : 'disabled' %>
+          >
+            <i class="fa-solid fa-credit-card"></i> Thanh toán ngay
+          </button>
+          <a href="/res-nro" class="res-btn res-btn-secondary">
+            <i class="fa-solid fa-arrow-left"></i> Tiếp tục chọn Resource
+          </a>
+        </div>
+      </aside>
+    </section>
+
+    <!-- Phần 2: Danh sách đã mua -->
+    <section class="res-purchased-section" id="purchased-section">
+      <div class="res-page-heading">
+        <h2><i class="fa-solid fa-cloud-arrow-down" style="color:#10b981;"></i> Danh sách đã mua</h2>
+        <span style="color:#94a3b8;font-size:13px;" id="res-purchased-count"><%= purchasedItems.length %> mục</span>
+      </div>
+
+      <div class="res-purchased-grid" id="res-purchased-grid">
+        <% purchasedItems.forEach((item) => { %>
+          <article class="res-purchased-card">
+            <div class="res-cart-item-thumb">
+              <img
+                src="<%= item.thumbnailUrl %>"
+                alt="<%= item.name %>"
+                onerror="this.onerror=null;this.src='/res-nro/thumbnail/default.svg'"
+              >
+            </div>
+            <div class="res-purchased-info">
+              <h4 title="<%= item.name %>"><%= item.name %></h4>
+              <small><%= item.categoryLabel %> &bull; <%= item.price.toLocaleString('vi-VN') %> điểm</small>
+              <small>Mua lúc: <%= item.purchasedAt ? new Date(item.purchasedAt).toLocaleString('vi-VN') : '' %></small>
+            </div>
+            <a href="<%= item.linkDownload %>" target="_blank" rel="noopener noreferrer" class="res-btn res-btn-download">
+              <i class="fa-solid fa-download"></i> Tải xuống
+            </a>
+          </article>
+        <% }) %>
+      </div>
+
+      <div class="res-empty" id="res-purchased-empty" <%= purchasedItems.length ? 'hidden' : '' %>>
+        <i class="fa-solid fa-folder-open"></i>
+        <h3>Bạn chưa mua resource nào</h3>
+        <p>Sau khi thanh toán thành công, resource sẽ xuất hiện tại đây kèm nút tải xuống.</p>
+      </div>
+    </section>
+  </div>
+</main>
+
+<footer class="res-footer">
+  <div class="res-container">Res NRO Store &bull; Arena Thần Rồng</div>
+</footer>
+
+<script src="/res-nro/assets/res-nro.js?v=20261231" defer></script>
+</body>
+</html>

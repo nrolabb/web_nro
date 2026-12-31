@@ -46,6 +46,10 @@
 .main-header .nav-item-play:hover,
 .main-header .nav-item-play:active,
 .main-header .nav-item-play:focus-visible { background: #15803d; color: #fff; }
+.main-header .nav-item-res { display: inline-flex; align-items: center; justify-content: center; gap: 6px; background: #0f172a; color: #38bdf8; box-shadow: 0 2px 6px rgba(15, 23, 42, .3); }
+.main-header .nav-item-res:hover,
+.main-header .nav-item-res:active,
+.main-header .nav-item-res:focus-visible { background: #0284c7; color: #fff; }
 .main-header .header-right { display: flex; align-items: center; gap: 8px; flex-shrink: 0; width: auto; }
 .main-header .dashboard-login { display: inline-flex; align-items: center; justify-content: center; padding: 10px 14px; border-radius: 10px; font-size: 12px; font-weight: 600; color: #fff; border: 1px solid transparent; transition: background .18s ease; }
 .main-header .dashboard-login:hover { background: #b50909; color: #fff; }
