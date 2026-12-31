@@ -1,11 +1,12 @@
 const rateLimit = require('../../middleware/rate-limit');
+const { verifyCaptcha } = require('../../helper/captcha');
 module.exports = {
   name: "auth/register",
   middleware: [rateLimit({ name: 'register', windowMs: 60 * 60 * 1000, max: 10 })],
   method: "post",
   run: async({ req, res, sql }) => {
     try {
-      const { username, password, confirmPassword, captcha } = req.body;
+      const { username, password, confirmPassword, captchaId, captcha } = req.body;
 
       if (typeof username !== 'string' || typeof password !== 'string' || username.length < 5 || username.length > 12 || password.length < 5 || password.length > 12) {
         return res.json({
@@ -27,17 +28,15 @@ module.exports = {
       }
   
       if (/[\u0000-\u001f\u007f]/.test(password)) return res.status(400).json({ error: true, message: 'Mật khẩu chứa ký tự không hợp lệ.' });
-    //  const secret = "6Ld4ANEpAAAAACTKDw6eFX7vslgTShvTEEbftG6A";
 
-    //  const response = await axios.post(`https://www.google.com/recaptcha/api/siteverify?secret=${secret}&response=${captcha}`);
-    //  console.log(response.data);
-    //  if (!response.data.success) {
-    
-    //      return res.json({
-       //       status: false,
-      //        message: 'Bạn không phải là con người!'
-      //    });
-   //   }
+      const captchaCheck = verifyCaptcha(captchaId, captcha);
+      if (!captchaCheck.valid) {
+        return res.json({
+          error: true,
+          refreshCaptcha: true,
+          message: captchaCheck.message,
+        });
+      }
       sql.query("SELECT id FROM account WHERE username = ? LIMIT 1", [username.toLowerCase()], (err, results) => {
         if (err) {
           console.error("Lỗi khi kiểm tra user:", err);

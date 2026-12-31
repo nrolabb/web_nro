@@ -3,7 +3,7 @@ const { verifySession } = require('./auth.middleware');
 // These routes must remain usable before a character exists. The payment
 // webhook authenticates the payment provider independently of browser sessions.
 const exemptRoutes = new Set([
-  'login', 'register', 'auth/login', 'auth/register', 'logout', 'api/sepay/webhook',
+  'login', 'register', 'auth/login', 'auth/register', 'auth/captcha', 'logout', 'api/sepay/webhook',
 ]);
 
 module.exports = function characterAccess(route, routeDir, sql) {
