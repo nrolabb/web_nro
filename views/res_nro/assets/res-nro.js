@@ -409,8 +409,146 @@
     }
   }
 
+  /* ================= LIGHTBOX ZOOM ================= */
+  function initLightbox() {
+    const lightbox = document.getElementById('res-lightbox');
+    const stage = document.getElementById('res-lightbox-stage');
+    const imgEl = document.getElementById('res-lightbox-img');
+    const titleEl = document.getElementById('res-lightbox-title');
+    const zoomLabel = document.getElementById('res-lightbox-zoom-label');
+    const closeBtn = document.getElementById('res-lightbox-close');
+    const zoomInBtn = document.getElementById('res-lightbox-zoom-in');
+    const zoomOutBtn = document.getElementById('res-lightbox-zoom-out');
+    const resetBtn = document.getElementById('res-lightbox-reset');
+    if (!lightbox || !stage || !imgEl) return;
+
+    const MIN_SCALE = 0.5;
+    const MAX_SCALE = 5;
+    let scale = 1;
+    let panX = 0;
+    let panY = 0;
+    let isDragging = false;
+    let dragMoved = false;
+    let startX = 0;
+    let startY = 0;
+
+    function applyTransform() {
+      if (scale <= 1) {
+        panX = 0;
+        panY = 0;
+      }
+      imgEl.style.transform = `translate(${panX}px, ${panY}px) scale(${scale})`;
+      if (zoomLabel) zoomLabel.textContent = `${Math.round(scale * 100)}%`;
+    }
+
+    function setScale(nextScale) {
+      scale = Math.min(MAX_SCALE, Math.max(MIN_SCALE, Number(nextScale.toFixed(2))));
+      applyTransform();
+    }
+
+    function openLightbox(src, title) {
+      imgEl.src = src || DEFAULT_THUMB;
+      imgEl.alt = title || 'Thumbnail';
+      if (titleEl) titleEl.textContent = title || 'Xem ảnh';
+      scale = 1;
+      panX = 0;
+      panY = 0;
+      applyTransform();
+      lightbox.hidden = false;
+      document.body.style.overflow = 'hidden';
+    }
+
+    function closeLightbox() {
+      lightbox.hidden = true;
+      document.body.style.overflow = '';
+      isDragging = false;
+      imgEl.classList.remove('is-dragging');
+    }
+
+    // Bấm vào bất kỳ thumbnail nào trên trang cửa hàng hoặc giỏ hàng/đã mua
+    document.addEventListener('click', (e) => {
+      const thumbContainer = e.target.closest('.res-card-thumb, .res-cart-item-thumb');
+      if (!thumbContainer) return;
+      const thumbImg = thumbContainer.querySelector('img');
+      if (!thumbImg) return;
+      const card = thumbContainer.closest('.res-card, .res-cart-item, .res-purchased-card');
+      const title = thumbImg.alt || card?.dataset?.name || 'Resource Thumbnail';
+      openLightbox(thumbImg.currentSrc || thumbImg.src, title);
+    });
+
+    if (closeBtn) closeBtn.addEventListener('click', closeLightbox);
+    if (zoomInBtn) zoomInBtn.addEventListener('click', () => setScale(scale + 0.25));
+    if (zoomOutBtn) zoomOutBtn.addEventListener('click', () => setScale(scale - 0.25));
+    if (resetBtn) resetBtn.addEventListener('click', () => { scale = 1; panX = 0; panY = 0; applyTransform(); });
+
+    // Lăn chuột để phóng to / thu nhỏ
+    lightbox.addEventListener('wheel', (e) => {
+      if (lightbox.hidden) return;
+      e.preventDefault();
+      const step = e.deltaY < 0 ? 0.18 : -0.18;
+      setScale(scale + step);
+    }, { passive: false });
+
+    // Bấm ra ngoài ảnh (vào nền stage hoặc lightbox) để đóng
+    stage.addEventListener('click', (e) => {
+      if (dragMoved) {
+        dragMoved = false;
+        return;
+      }
+      if (e.target === stage) {
+        closeLightbox();
+      }
+    });
+
+    // Double-click vào ảnh để reset hoặc zoom nhanh 2x
+    imgEl.addEventListener('dblclick', (e) => {
+      e.stopPropagation();
+      if (scale === 1) {
+        setScale(2);
+      } else {
+        scale = 1;
+        panX = 0;
+        panY = 0;
+        applyTransform();
+      }
+    });
+
+    // Kéo di chuyển ảnh khi đang phóng to
+    imgEl.addEventListener('mousedown', (e) => {
+      if (e.button !== 0 || scale <= 1) return;
+      e.preventDefault();
+      isDragging = true;
+      dragMoved = false;
+      startX = e.clientX - panX;
+      startY = e.clientY - panY;
+      imgEl.classList.add('is-dragging');
+    });
+
+    window.addEventListener('mousemove', (e) => {
+      if (!isDragging) return;
+      dragMoved = true;
+      panX = e.clientX - startX;
+      panY = e.clientY - startY;
+      applyTransform();
+    });
+
+    window.addEventListener('mouseup', () => {
+      if (!isDragging) return;
+      isDragging = false;
+      imgEl.classList.remove('is-dragging');
+    });
+
+    // Nhấn ESC để đóng
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && !lightbox.hidden) {
+        closeLightbox();
+      }
+    });
+  }
+
   document.addEventListener('DOMContentLoaded', () => {
     initShopPage();
     initCartPage();
+    initLightbox();
   });
 })();
