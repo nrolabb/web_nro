@@ -16,7 +16,12 @@ async function main() {
     for (const stmt of statements) {
       await db.query(stmt);
     }
-    console.log('Đã khởi tạo thành công các bảng: res_sale, res_cart, res_purchase.');
+    // Chuẩn hóa và chuyển cột category sang ENUM cố định nếu bảng đã tồn tại trước đó
+    await db.query("UPDATE res_sale SET category = 'skin' WHERE LOWER(TRIM(category)) = 'cai-trang'");
+    await db.query("UPDATE res_sale SET category = 'effect' WHERE LOWER(TRIM(category)) = 'hieu-ung'");
+    await db.query("UPDATE res_sale SET category = 'khac' WHERE LOWER(TRIM(category)) NOT IN ('skin', 'aura', 'pet', 'effect', 'khac') OR category IS NULL");
+    await db.query("ALTER TABLE res_sale MODIFY COLUMN category ENUM('skin', 'aura', 'pet', 'effect', 'khac') NOT NULL DEFAULT 'khac' COMMENT 'Phân loại: skin, aura, pet, effect, khac'");
+    console.log('Đã khởi tạo và cập nhật ENUM category thành công cho các bảng: res_sale, res_cart, res_purchase.');
   } finally {
     await db.end();
   }

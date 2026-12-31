@@ -1,15 +1,25 @@
 const CATEGORIES = [
   { key: 'all', label: 'Tất cả' },
-  { key: 'cai-trang', label: 'Cải trang' },
+  { key: 'skin', label: 'Skin' },
   { key: 'aura', label: 'Aura' },
-  { key: 'hieu-ung', label: 'Hiệu ứng' },
+  { key: 'pet', label: 'Pet' },
+  { key: 'effect', label: 'Effect' },
   { key: 'khac', label: 'Khác' }
 ];
+
+const VALID_CATEGORY_KEYS = new Set(['skin', 'aura', 'pet', 'effect', 'khac']);
 
 const CATEGORY_MAP = CATEGORIES.reduce((acc, c) => {
   acc[c.key] = c.label;
   return acc;
 }, {});
+
+function normalizeCategory(category) {
+  const key = String(category || 'khac').trim().toLowerCase();
+  if (key === 'cai-trang') return 'skin';
+  if (key === 'hieu-ung') return 'effect';
+  return VALID_CATEGORY_KEYS.has(key) ? key : 'khac';
+}
 
 let tablesEnsured = false;
 let ensurePromise = null;
@@ -27,8 +37,8 @@ function buildThumbnailUrl(thumbnail) {
 }
 
 function getCategoryLabel(category) {
-  const key = String(category || 'khac').trim().toLowerCase();
-  return CATEGORY_MAP[key] || category || 'Khác';
+  const key = normalizeCategory(category);
+  return CATEGORY_MAP[key] || 'Khác';
 }
 
 function formatPrice(value) {
@@ -48,7 +58,7 @@ async function ensureResNroTables(sql) {
           thumbnail VARCHAR(64) NOT NULL,
           link_download TEXT NOT NULL,
           price INT UNSIGNED NOT NULL DEFAULT 0,
-          category VARCHAR(64) NOT NULL DEFAULT 'khac',
+          category ENUM('skin', 'aura', 'pet', 'effect', 'khac') NOT NULL DEFAULT 'khac',
           description VARCHAR(500) DEFAULT NULL,
           is_active TINYINT(1) NOT NULL DEFAULT 1,
           created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -131,7 +141,7 @@ async function getShopData(sql, accountId) {
       thumbnail: sanitizeThumbnailId(row.thumbnail),
       thumbnailUrl: buildThumbnailUrl(row.thumbnail),
       price: Number(row.price || 0),
-      category: String(row.category || 'khac').trim().toLowerCase(),
+      category: normalizeCategory(row.category),
       categoryLabel: getCategoryLabel(row.category),
       description: row.description || '',
       inCart: !owned && cartIds.has(id),
