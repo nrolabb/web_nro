@@ -397,12 +397,13 @@ button, input, select {
 .res-category-pills {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 12px;
   flex-wrap: wrap;
 }
 
 .res-pill {
-  padding: 8px 15px;
+  position: relative;
+  padding: 8px 16px;
   border-radius: 999px;
   border: 1px solid var(--res-border);
   background: var(--res-surface);
@@ -411,6 +412,36 @@ button, input, select {
   font-weight: 600;
   cursor: pointer;
   transition: all 0.18s ease;
+}
+
+.res-pill-count {
+  position: absolute;
+  top: -7px;
+  right: -6px;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 10.5px;
+  font-weight: 700;
+  line-height: 1;
+  background: #06b6d4;
+  color: #04101d;
+  border: 2px solid var(--res-bg);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+}
+
+.res-pill-count.is-zero {
+  background: #1e293b;
+  color: #64748b;
+}
+
+.res-pill.is-active .res-pill-count:not(.is-zero) {
+  background: #fbbf24;
+  color: #0f172a;
 }
 
 .res-pill:hover {

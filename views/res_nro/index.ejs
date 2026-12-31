@@ -21,10 +21,14 @@
     </section>
 
     <section class="res-toolbar" aria-label="Bộ lọc resource">
+      <% const categoryCounts = { all: items.length };
+         items.forEach((it) => { categoryCounts[it.category] = (categoryCounts[it.category] || 0) + 1; }); %>
       <div class="res-category-pills">
-        <% categories.forEach((cat, idx) => { %>
+        <% categories.forEach((cat, idx) => {
+             const cnt = categoryCounts[cat.key] || 0; %>
           <button type="button" class="res-pill <%= idx === 0 ? 'is-active' : '' %>" data-category="<%= cat.key %>">
             <%= cat.label %>
+            <span class="res-pill-count <%= cnt === 0 ? 'is-zero' : '' %>"><%= cnt %></span>
           </button>
         <% }) %>
       </div>
