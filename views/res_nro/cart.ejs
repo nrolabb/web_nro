@@ -19,12 +19,30 @@
       <div class="res-cart-list" id="res-cart-list">
         <% cartItems.forEach((item) => { %>
           <article class="res-cart-item" data-id="<%= item.id %>" data-price="<%= item.price %>">
-            <div class="res-cart-item-thumb">
-              <img
-                src="<%= item.thumbnailUrl %>"
-                alt="<%= item.name %>"
-                onerror="this.onerror=null;this.src='/res-nro/thumbnail/default.svg'"
-              >
+            <div class="res-cart-item-thumb" data-media-type="<%= item.thumbnailType %>" data-title="<%= item.name %>">
+              <% if (item.thumbnailType === 'video') { %>
+                <video
+                  src="<%= item.thumbnailUrl %>"
+                  aria-label="<%= item.name %>"
+                  autoplay
+                  loop
+                  muted
+                  playsinline
+                  preload="metadata"
+                  controlsList="nodownload noplaybackrate"
+                  disablePictureInPicture
+                  draggable="false"
+                  onerror="this.hidden=true;if(this.nextElementSibling)this.nextElementSibling.hidden=false;"
+                ></video>
+                <img src="/res-nro/thumbnail/default.svg" alt="<%= item.name %>" draggable="false" hidden>
+              <% } else { %>
+                <img
+                  src="<%= item.thumbnailUrl %>"
+                  alt="<%= item.name %>"
+                  draggable="false"
+                  onerror="this.onerror=null;this.src='/res-nro/thumbnail/default.svg'"
+                >
+              <% } %>
             </div>
             <div class="res-cart-item-info">
               <h3><%= item.name %></h3>
@@ -100,12 +118,30 @@
       <div class="res-purchased-grid" id="res-purchased-grid">
         <% purchasedItems.forEach((item) => { %>
           <article class="res-purchased-card">
-            <div class="res-cart-item-thumb">
-              <img
-                src="<%= item.thumbnailUrl %>"
-                alt="<%= item.name %>"
-                onerror="this.onerror=null;this.src='/res-nro/thumbnail/default.svg'"
-              >
+            <div class="res-cart-item-thumb" data-media-type="<%= item.thumbnailType %>" data-title="<%= item.name %>">
+              <% if (item.thumbnailType === 'video') { %>
+                <video
+                  src="<%= item.thumbnailUrl %>"
+                  aria-label="<%= item.name %>"
+                  autoplay
+                  loop
+                  muted
+                  playsinline
+                  preload="metadata"
+                  controlsList="nodownload noplaybackrate"
+                  disablePictureInPicture
+                  draggable="false"
+                  onerror="this.hidden=true;if(this.nextElementSibling)this.nextElementSibling.hidden=false;"
+                ></video>
+                <img src="/res-nro/thumbnail/default.svg" alt="<%= item.name %>" draggable="false" hidden>
+              <% } else { %>
+                <img
+                  src="<%= item.thumbnailUrl %>"
+                  alt="<%= item.name %>"
+                  draggable="false"
+                  onerror="this.onerror=null;this.src='/res-nro/thumbnail/default.svg'"
+                >
+              <% } %>
             </div>
             <div class="res-purchased-info">
               <h4 title="<%= item.name %>"><%= item.name %></h4>

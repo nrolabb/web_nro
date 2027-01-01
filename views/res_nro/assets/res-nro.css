@@ -543,15 +543,46 @@ button, input, select {
   cursor: zoom-in;
 }
 
-.res-card-thumb img {
+.res-card-thumb img,
+.res-card-thumb video {
   max-width: 100%;
   max-height: 100%;
   object-fit: contain;
   image-rendering: auto;
   transition: transform 0.25s ease;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-user-drag: none;
+  -webkit-touch-callout: none;
+  pointer-events: none;
 }
 
-.res-card:hover .res-card-thumb img {
+.res-thumb-watermark {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%) rotate(-18deg);
+  z-index: 1;
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 18px;
+  font-weight: 800;
+  letter-spacing: 3px;
+  color: rgba(255, 255, 255, 0.14);
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.45);
+  white-space: nowrap;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.res-card-thumb video {
+  width: 100%;
+  height: 100%;
+  border-radius: 8px;
+}
+
+.res-card:hover .res-card-thumb img,
+.res-card:hover .res-card-thumb video {
   transform: scale(1.06);
 }
 
@@ -559,6 +590,7 @@ button, input, select {
   position: absolute;
   top: 12px;
   left: 12px;
+  z-index: 2;
   padding: 4px 10px;
   border-radius: 999px;
   font-size: 11px;
@@ -572,6 +604,7 @@ button, input, select {
   position: absolute;
   top: 12px;
   right: 12px;
+  z-index: 2;
   padding: 4px 9px;
   border-radius: 8px;
   font-family: 'Space Grotesk', monospace;
@@ -586,6 +619,7 @@ button, input, select {
   position: absolute;
   top: 12px;
   right: 12px;
+  z-index: 2;
   padding: 4px 10px;
   border-radius: 999px;
   font-size: 11px;
@@ -593,6 +627,35 @@ button, input, select {
   background: rgba(16, 185, 129, 0.2);
   color: #34d399;
   border: 1px solid rgba(16, 185, 129, 0.45);
+}
+
+.res-thumb-media-badge {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.6px;
+  background: rgba(15, 23, 42, 0.86);
+  border: 1px solid rgba(148, 163, 184, 0.28);
+  color: #e2e8f0;
+  pointer-events: none;
+}
+
+.res-thumb-media-badge.is-video {
+  color: #38bdf8;
+  border-color: rgba(56, 189, 248, 0.4);
+}
+
+.res-thumb-media-badge.is-gif {
+  color: #c084fc;
+  border-color: rgba(192, 132, 252, 0.4);
 }
 
 .res-card-body {
@@ -811,10 +874,22 @@ button, input, select {
   cursor: zoom-in;
 }
 
-.res-cart-item-thumb img {
+.res-cart-item-thumb img,
+.res-cart-item-thumb video {
   max-width: 100%;
   max-height: 100%;
   object-fit: contain;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-user-drag: none;
+  -webkit-touch-callout: none;
+  pointer-events: none;
+}
+
+.res-cart-item-thumb video {
+  width: 100%;
+  height: 100%;
+  border-radius: 6px;
 }
 
 .res-cart-item-info {
@@ -1036,10 +1111,17 @@ button, input, select {
   margin-bottom: 14px;
 }
 
-.res-modal-item-preview img {
+.res-modal-item-preview img,
+.res-modal-item-preview video {
   width: 56px;
   height: 56px;
   object-fit: contain;
+  border-radius: 6px;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-user-drag: none;
+  -webkit-touch-callout: none;
+  pointer-events: none;
 }
 
 .res-modal-footer {
@@ -1120,6 +1202,12 @@ button, input, select {
   flex-shrink: 0;
 }
 
+.res-lightbox-zoom-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
 .res-lightbox-zoom-label {
   min-width: 52px;
   text-align: center;
@@ -1166,6 +1254,7 @@ button, input, select {
 }
 
 .res-lightbox-stage {
+  position: relative;
   flex: 1;
   display: flex;
   align-items: center;
@@ -1184,6 +1273,42 @@ button, input, select {
   transform-origin: center center;
   transition: transform 0.08s ease-out;
   cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-user-drag: none;
+  -webkit-touch-callout: none;
+}
+
+.res-lightbox-stage video {
+  max-width: 86vw;
+  max-height: 76vh;
+  object-fit: contain;
+  border-radius: 12px;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.65);
+  background: #000;
+  cursor: default;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-user-drag: none;
+  -webkit-touch-callout: none;
+}
+
+.res-lightbox-watermark {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%) rotate(-18deg);
+  z-index: 2;
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: clamp(20px, 3.2vw, 34px);
+  font-weight: 800;
+  letter-spacing: 5px;
+  color: rgba(255, 255, 255, 0.14);
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.5);
+  white-space: nowrap;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-select: none;
 }
 
 .res-lightbox-stage img.is-dragging {

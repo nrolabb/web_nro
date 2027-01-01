@@ -68,21 +68,23 @@
 
   <div class="res-toast-stack" id="res-toast-stack" aria-live="polite" aria-atomic="true"></div>
 
-  <!-- Lightbox phóng to thumbnail -->
-  <div class="res-lightbox" id="res-lightbox" role="dialog" aria-modal="true" aria-label="Xem ảnh phóng to" hidden>
+  <!-- Lightbox phóng to thumbnail (ảnh PNG, GIF & video ngắn) -->
+  <div class="res-lightbox" id="res-lightbox" role="dialog" aria-modal="true" aria-label="Xem phóng to" hidden>
     <div class="res-lightbox-toolbar">
       <span class="res-lightbox-title" id="res-lightbox-title"></span>
       <div class="res-lightbox-controls">
-        <button type="button" class="res-lightbox-btn" id="res-lightbox-zoom-out" title="Thu nhỏ">
-          <i class="fa-solid fa-magnifying-glass-minus"></i>
-        </button>
-        <span class="res-lightbox-zoom-label" id="res-lightbox-zoom-label">100%</span>
-        <button type="button" class="res-lightbox-btn" id="res-lightbox-zoom-in" title="Phóng to">
-          <i class="fa-solid fa-magnifying-glass-plus"></i>
-        </button>
-        <button type="button" class="res-lightbox-btn" id="res-lightbox-reset" title="Đặt lại 100%">
-          <i class="fa-solid fa-rotate-left"></i>
-        </button>
+        <div class="res-lightbox-zoom-group" id="res-lightbox-zoom-group">
+          <button type="button" class="res-lightbox-btn" id="res-lightbox-zoom-out" title="Thu nhỏ">
+            <i class="fa-solid fa-magnifying-glass-minus"></i>
+          </button>
+          <span class="res-lightbox-zoom-label" id="res-lightbox-zoom-label">100%</span>
+          <button type="button" class="res-lightbox-btn" id="res-lightbox-zoom-in" title="Phóng to">
+            <i class="fa-solid fa-magnifying-glass-plus"></i>
+          </button>
+          <button type="button" class="res-lightbox-btn" id="res-lightbox-reset" title="Đặt lại 100%">
+            <i class="fa-solid fa-rotate-left"></i>
+          </button>
+        </div>
         <button type="button" class="res-lightbox-close" id="res-lightbox-close" aria-label="Đóng">
           <i class="fa-solid fa-xmark"></i>
         </button>
@@ -90,6 +92,8 @@
     </div>
     <div class="res-lightbox-stage" id="res-lightbox-stage">
       <img id="res-lightbox-img" src="" alt="" draggable="false">
+      <video id="res-lightbox-video" controls autoplay loop muted playsinline controlsList="nodownload noplaybackrate" disablePictureInPicture draggable="false" hidden></video>
+      <span class="res-lightbox-watermark" aria-hidden="true">RES NRO &bull; ARENA THẦN RỒNG</span>
     </div>
-    <div class="res-lightbox-hint">Lăn chuột để phóng to / thu nhỏ &bull; Kéo để di chuyển khi phóng to &bull; Bấm ra ngoài hoặc X để đóng</div>
+    <div class="res-lightbox-hint" id="res-lightbox-hint">Lăn chuột để phóng to / thu nhỏ &bull; Kéo để di chuyển khi phóng to &bull; Bấm ra ngoài hoặc X để đóng</div>
   </div>

@@ -63,21 +63,50 @@
             data-category="<%= item.category %>"
             data-thumb="<%= item.thumbnail %>"
             data-thumb-url="<%= item.thumbnailUrl %>"
+            data-thumb-type="<%= item.thumbnailType %>"
             data-owned="<%= item.owned ? '1' : '0' %>"
           >
-            <div class="res-card-thumb">
+            <div class="res-card-thumb" data-media-type="<%= item.thumbnailType %>">
               <span class="res-thumb-tag"><%= item.categoryLabel %></span>
               <% if (item.owned) { %>
                 <span class="res-thumb-owned"><i class="fa-solid fa-check"></i> Đã sở hữu</span>
               <% } else { %>
                 <span class="res-thumb-id">#<%= item.thumbnail %></span>
               <% } %>
-              <img
-                src="<%= item.thumbnailUrl %>"
-                alt="<%= item.name %>"
-                loading="lazy"
-                onerror="this.onerror=null;this.src='/res-nro/thumbnail/default.svg'"
-              >
+              <% if (item.thumbnailType === 'video') { %>
+                <span class="res-thumb-media-badge is-video"><i class="fa-solid fa-film"></i> VIDEO</span>
+                <video
+                  src="<%= item.thumbnailUrl %>"
+                  aria-label="<%= item.name %>"
+                  autoplay
+                  loop
+                  muted
+                  playsinline
+                  preload="metadata"
+                  controlsList="nodownload noplaybackrate"
+                  disablePictureInPicture
+                  draggable="false"
+                  onerror="this.hidden=true;if(this.nextElementSibling)this.nextElementSibling.hidden=false;"
+                ></video>
+                <img
+                  src="/res-nro/thumbnail/default.svg"
+                  alt="<%= item.name %>"
+                  draggable="false"
+                  hidden
+                >
+              <% } else { %>
+                <% if (item.thumbnailExt === 'gif') { %>
+                  <span class="res-thumb-media-badge is-gif">GIF</span>
+                <% } %>
+                <img
+                  src="<%= item.thumbnailUrl %>"
+                  alt="<%= item.name %>"
+                  loading="lazy"
+                  draggable="false"
+                  onerror="this.onerror=null;this.src='/res-nro/thumbnail/default.svg'"
+                >
+              <% } %>
+              <span class="res-thumb-watermark" aria-hidden="true">RES NRO</span>
             </div>
 
             <div class="res-card-body">
@@ -142,7 +171,8 @@
     </div>
     <div class="res-modal-body">
       <div class="res-modal-item-preview">
-        <img id="res-modal-thumb" src="/res-nro/thumbnail/default.svg" alt="" onerror="this.onerror=null;this.src='/res-nro/thumbnail/default.svg'">
+        <img id="res-modal-thumb" src="/res-nro/thumbnail/default.svg" alt="" draggable="false" onerror="this.onerror=null;this.src='/res-nro/thumbnail/default.svg'">
+        <video id="res-modal-thumb-video" autoplay loop muted playsinline controlsList="nodownload noplaybackrate" disablePictureInPicture draggable="false" hidden></video>
         <div>
           <strong id="res-modal-name" style="display:block;color:#fff;margin-bottom:4px;"></strong>
           <span style="color:#fbbf24;font-weight:700;" id="res-modal-price"></span>

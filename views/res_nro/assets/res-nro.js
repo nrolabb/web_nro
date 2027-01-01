@@ -148,6 +148,7 @@
     // Modal mua ngay
     const modal = document.getElementById('res-buy-modal');
     const modalThumb = document.getElementById('res-modal-thumb');
+    const modalThumbVideo = document.getElementById('res-modal-thumb-video');
     const modalName = document.getElementById('res-modal-name');
     const modalPrice = document.getElementById('res-modal-price');
     const modalBalance = document.getElementById('res-modal-balance');
@@ -156,6 +157,13 @@
 
     function closeModal() {
       if (modal) modal.hidden = true;
+      if (modalThumbVideo) {
+        modalThumbVideo.pause();
+        modalThumbVideo.removeAttribute('src');
+        modalThumbVideo.load();
+        modalThumbVideo.hidden = true;
+      }
+      if (modalThumb) modalThumb.hidden = false;
       pendingBuyCard = null;
     }
 
@@ -219,7 +227,24 @@
         const card = buyBtn.closest('.res-card');
         if (!card || !modal) return;
         pendingBuyCard = card;
-        if (modalThumb) modalThumb.src = card.dataset.thumbUrl || DEFAULT_THUMB;
+        const thumbUrl = card.dataset.thumbUrl || DEFAULT_THUMB;
+        const isVideo = card.dataset.thumbType === 'video';
+        if (isVideo && modalThumbVideo) {
+          if (modalThumb) modalThumb.hidden = true;
+          modalThumbVideo.src = thumbUrl;
+          modalThumbVideo.hidden = false;
+          modalThumbVideo.play().catch(() => {});
+        } else {
+          if (modalThumbVideo) {
+            modalThumbVideo.pause();
+            modalThumbVideo.removeAttribute('src');
+            modalThumbVideo.hidden = true;
+          }
+          if (modalThumb) {
+            modalThumb.src = thumbUrl;
+            modalThumb.hidden = false;
+          }
+        }
         if (modalName) modalName.textContent = card.dataset.name || '';
         if (modalPrice) modalPrice.textContent = formatVnd(card.dataset.price) + ' điểm';
         if (modalBalance) modalBalance.textContent = formatVnd(getBalance()) + ' điểm';
@@ -297,10 +322,14 @@
         ? new Date(item.purchasedAt).toLocaleString('vi-VN')
         : 'Vừa mua';
       const isNew = newSet.has(Number(item.resId));
+      const isVideo = item.thumbnailType === 'video';
+      const mediaHtml = isVideo
+        ? `<video src="${escapeHtml(item.thumbnailUrl)}" aria-label="${escapeHtml(item.name)}" autoplay loop muted playsinline preload="metadata" controlsList="nodownload noplaybackrate" disablePictureInPicture draggable="false" onerror="this.hidden=true;if(this.nextElementSibling)this.nextElementSibling.hidden=false;"></video><img src="${DEFAULT_THUMB}" alt="${escapeHtml(item.name)}" draggable="false" hidden>`
+        : `<img src="${escapeHtml(item.thumbnailUrl)}" alt="${escapeHtml(item.name)}" draggable="false" onerror="this.onerror=null;this.src='${DEFAULT_THUMB}'">`;
       return `
         <article class="res-purchased-card ${isNew ? 'is-new' : ''}">
-          <div class="res-cart-item-thumb">
-            <img src="${escapeHtml(item.thumbnailUrl)}" alt="${escapeHtml(item.name)}" onerror="this.onerror=null;this.src='${DEFAULT_THUMB}'">
+          <div class="res-cart-item-thumb" data-media-type="${isVideo ? 'video' : 'image'}" data-title="${escapeHtml(item.name)}">
+            ${mediaHtml}
           </div>
           <div class="res-purchased-info">
             <h4 title="${escapeHtml(item.name)}">${escapeHtml(item.name)}</h4>
@@ -414,6 +443,9 @@
     const lightbox = document.getElementById('res-lightbox');
     const stage = document.getElementById('res-lightbox-stage');
     const imgEl = document.getElementById('res-lightbox-img');
+    const videoEl = document.getElementById('res-lightbox-video');
+    const zoomGroup = document.getElementById('res-lightbox-zoom-group');
+    const hintEl = document.getElementById('res-lightbox-hint');
     const titleEl = document.getElementById('res-lightbox-title');
     const zoomLabel = document.getElementById('res-lightbox-zoom-label');
     const closeBtn = document.getElementById('res-lightbox-close');
@@ -422,8 +454,12 @@
     const resetBtn = document.getElementById('res-lightbox-reset');
     if (!lightbox || !stage || !imgEl) return;
 
+    const IMAGE_HINT = 'Lăn chuột để phóng to / thu nhỏ • Kéo để di chuyển khi phóng to • Bấm ra ngoài hoặc X để đóng';
+    const VIDEO_HINT = 'Phát lặp video • Dùng thanh điều khiển để tạm dừng / tua / bật tiếng • Bấm ra ngoài hoặc X để đóng';
+
     const MIN_SCALE = 0.5;
     const MAX_SCALE = 5;
+    let currentMediaType = 'image';
     let scale = 1;
     let panX = 0;
     let panY = 0;
@@ -446,14 +482,38 @@
       applyTransform();
     }
 
-    function openLightbox(src, title) {
-      imgEl.src = src || DEFAULT_THUMB;
-      imgEl.alt = title || 'Thumbnail';
-      if (titleEl) titleEl.textContent = title || 'Xem ảnh';
-      scale = 1;
-      panX = 0;
-      panY = 0;
-      applyTransform();
+    function stopLightboxVideo() {
+      if (!videoEl) return;
+      videoEl.pause();
+      videoEl.removeAttribute('src');
+      videoEl.load();
+      videoEl.hidden = true;
+    }
+
+    function openLightbox(src, title, mediaType = 'image') {
+      currentMediaType = mediaType === 'video' ? 'video' : 'image';
+      if (titleEl) titleEl.textContent = title || (currentMediaType === 'video' ? 'Xem video' : 'Xem ảnh');
+
+      if (currentMediaType === 'video' && videoEl) {
+        imgEl.hidden = true;
+        if (zoomGroup) zoomGroup.hidden = true;
+        if (hintEl) hintEl.textContent = VIDEO_HINT;
+        videoEl.src = src;
+        videoEl.hidden = false;
+        videoEl.play().catch(() => {});
+      } else {
+        stopLightboxVideo();
+        imgEl.hidden = false;
+        if (zoomGroup) zoomGroup.hidden = false;
+        if (hintEl) hintEl.textContent = IMAGE_HINT;
+        imgEl.src = src || DEFAULT_THUMB;
+        imgEl.alt = title || 'Thumbnail';
+        scale = 1;
+        panX = 0;
+        panY = 0;
+        applyTransform();
+      }
+
       lightbox.hidden = false;
       document.body.style.overflow = 'hidden';
     }
@@ -463,17 +523,24 @@
       document.body.style.overflow = '';
       isDragging = false;
       imgEl.classList.remove('is-dragging');
+      stopLightboxVideo();
     }
 
-    // Bấm vào bất kỳ thumbnail nào trên trang cửa hàng hoặc giỏ hàng/đã mua
+    // Bấm vào bất kỳ thumbnail nào (ảnh PNG/GIF hoặc video ngắn) trên trang cửa hàng hoặc giỏ hàng/đã mua
     document.addEventListener('click', (e) => {
       const thumbContainer = e.target.closest('.res-card-thumb, .res-cart-item-thumb');
       if (!thumbContainer) return;
-      const thumbImg = thumbContainer.querySelector('img');
-      if (!thumbImg) return;
       const card = thumbContainer.closest('.res-card, .res-cart-item, .res-purchased-card');
-      const title = thumbImg.alt || card?.dataset?.name || 'Resource Thumbnail';
-      openLightbox(thumbImg.currentSrc || thumbImg.src, title);
+      const thumbVideo = thumbContainer.querySelector('video:not([hidden])');
+      if (thumbVideo) {
+        const title = thumbVideo.getAttribute('aria-label') || thumbContainer.dataset.title || card?.dataset?.name || 'Resource Video';
+        openLightbox(thumbVideo.currentSrc || thumbVideo.src, title, 'video');
+        return;
+      }
+      const thumbImg = thumbContainer.querySelector('img:not([hidden])') || thumbContainer.querySelector('img');
+      if (!thumbImg) return;
+      const title = thumbImg.alt || thumbContainer.dataset.title || card?.dataset?.name || 'Resource Thumbnail';
+      openLightbox(thumbImg.currentSrc || thumbImg.src, title, 'image');
     });
 
     if (closeBtn) closeBtn.addEventListener('click', closeLightbox);
@@ -481,9 +548,9 @@
     if (zoomOutBtn) zoomOutBtn.addEventListener('click', () => setScale(scale - 0.25));
     if (resetBtn) resetBtn.addEventListener('click', () => { scale = 1; panX = 0; panY = 0; applyTransform(); });
 
-    // Lăn chuột để phóng to / thu nhỏ
+    // Lăn chuột để phóng to / thu nhỏ (chỉ áp dụng với ảnh/gif)
     lightbox.addEventListener('wheel', (e) => {
-      if (lightbox.hidden) return;
+      if (lightbox.hidden || currentMediaType !== 'image') return;
       e.preventDefault();
       const step = e.deltaY < 0 ? 0.18 : -0.18;
       setScale(scale + step);
@@ -546,9 +613,27 @@
     });
   }
 
+  /* ================= PROTECT THUMBNAIL MEDIA ================= */
+  function initMediaProtection() {
+    const PROTECTED_SELECTOR = '.res-card-thumb, .res-cart-item-thumb, .res-modal-item-preview, #res-lightbox';
+
+    document.addEventListener('contextmenu', (e) => {
+      if (e.target.closest(PROTECTED_SELECTOR)) {
+        e.preventDefault();
+      }
+    });
+
+    document.addEventListener('dragstart', (e) => {
+      if (e.target.closest(PROTECTED_SELECTOR)) {
+        e.preventDefault();
+      }
+    });
+  }
+
   document.addEventListener('DOMContentLoaded', () => {
     initShopPage();
     initCartPage();
     initLightbox();
+    initMediaProtection();
   });
 })();
